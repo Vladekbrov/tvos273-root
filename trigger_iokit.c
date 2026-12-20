@@ -10,8 +10,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <mach/mach.h>
-#include <IOKit/IOKitLib.h>
 #include "krw.h"
+
+/* The tvOS SDK ships no IOKit headers for C consumers - guard the whole
+ * vector so the app target still builds. If a future SDK exposes them,
+ * the sweep compiles back in automatically. */
+#if defined(__has_include)
+#  if __has_include(<IOKit/IOKitLib.h>)
+#    define HAVE_IOKIT_HEADERS 1
+#    include <IOKit/IOKitLib.h>
+#  endif
+#endif
 
 extern uint64_t g_vmalloc_leak;
 extern uint64_t g_kimage_base_static;
@@ -23,6 +32,7 @@ static const char *clients[] = {
     NULL,
 };
 
+#ifdef HAVE_IOKIT_HEADERS
 int trigger_iokit_agx(struct krw *k) {
     for (int i = 0; clients[i]; i++) {
         io_service_t service = IOServiceGetMatchingService(kIOMasterPortDefault,
@@ -38,10 +48,17 @@ int trigger_iokit_agx(struct krw *k) {
             /* TO DO on device: call IOConnectCallStructMethod / scalar to
              * sweep selectors; detect panic or info leak. */
         }
-        IOConnectClose(conn);
+        IOServiceClose(conn);
     }
     krw_bind_kread(NULL);
     krw_bind_kwrite(NULL);
     krw_bind_self_port_addr(0);
     return -1;
 }
+#else
+int trigger_iokit_agx(struct krw *k) {
+    (void)k;
+    printf("[iokit] headers unavailable in this SDK - vector stubbed out\n");
+    return -1;
+}
+#endif

@@ -54,7 +54,6 @@
 #include <sys/attr.h>
 #include <sys/acl.h>
 #include <sys/clonefile.h>
-#include <sys/fsctl.h>
 #include <mach/mach.h>
 #include "krw.h"
 
