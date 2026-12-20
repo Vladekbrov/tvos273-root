@@ -299,7 +299,6 @@ struct ContentView: View {
                         }
                     }
                     .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
                     .frame(width: 470)
                     .focusSection()
 
