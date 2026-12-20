@@ -1,12 +1,11 @@
 import SwiftUI
 
 // ============================================================
-// tvOS Root — интерфейс под пульт (Siri Remote)
-// Схема: шапка (статус/таймер/СТОП) слева — меню векторов,
-// справа — панель лога с автоскроллом. Фокус-движок tvOS:
-// стрелки листают, OK активирует, вправо/влево переключает
-// колонки. Во время прогона UI полностью отзывчив (фоновая
-// очередь), остальные векторы блокируются, доступен мягкий СТОП.
+// tvOS Root — интерфейс под пульт, канонический tvOS-паттерн:
+// ВСЕ интерактивные контролы живут внутри List (гарантированные
+// фокус + активация OK + системный зум). Правая колонка — чистый
+// дисплей лога (только скролл). Триггеры работают в фоне,
+// UI никогда не блокируется.
 // ============================================================
 
 // MARK: - C bridge
@@ -72,7 +71,6 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// Trigger runs on a background queue; the UI never blocks.
     func start(_ name: String, _ block: @escaping () -> Void) {
         guard !phase.isRunning else { return }
         phase = .running(name, Date())
@@ -110,7 +108,6 @@ private func fmtElapsed(_ secs: Int) -> String {
     String(format: "%02d:%02d", secs / 60, secs % 60)
 }
 
-/// Small rounded status label.
 private struct Chip: View {
     let text: String
     let color: Color
@@ -125,77 +122,44 @@ private struct Chip: View {
     }
 }
 
-/// One selectable vector row (left column). Focus-aware custom card.
-private struct VectorCard: View {
+/// Row content for one vector (rendered inside a List row — activation is
+/// handled by the tvOS List machinery, not by custom focus hacks).
+private struct VectorRowLabel: View {
     let title: String
     let subtitle: String
     let isRunning: Bool
     let isEnabled: Bool
-    let isFocused: Bool
-    let action: () -> Void
-
-    private var cardFill: Color {
-        if isRunning { return Color.orange.opacity(0.16) }
-        return Color.white.opacity(isFocused ? 0.13 : 0.05)
-    }
-    private var cardStroke: Color {
-        if isRunning { return .orange.opacity(0.9) }
-        return .white.opacity(isFocused ? 0.85 : 0.16)
-    }
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title)
-                        .font(.headline)
-                        .multilineTextAlignment(.leading)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                if isRunning {
-                    Chip(text: "ИДЁТ", color: .orange)
-                } else if isEnabled {
-                    Chip(text: "ГОТОВ", color: .gray)
-                } else {
-                    Chip(text: "ЗАНЯТ", color: .red.opacity(0.8))
-                }
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title)
+                    .font(.headline)
+                    .multilineTextAlignment(.leading)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16).fill(cardFill))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(cardStroke, lineWidth: isFocused ? 2 : 1))
-            .scaleEffect(isFocused ? 1.02 : 1.0)
-            .shadow(color: isFocused ? .white.opacity(0.18) : .clear, radius: 10)
-            .opacity(isEnabled || isRunning ? 1.0 : 0.4)
-            .animation(.easeOut(duration: 0.12), value: isFocused)
+            Spacer(minLength: 8)
+            if isRunning {
+                Chip(text: "ИДЁТ", color: .orange)
+            } else if isEnabled {
+                Chip(text: "ГОТОВ", color: .gray)
+            } else {
+                Chip(text: "ЗАНЯТ", color: .red.opacity(0.8))
+            }
         }
-        .buttonStyle(.plain)
-        .focusable(true)
-        .disabled(!isEnabled)
+        .padding(.vertical, 10)
+        .opacity(isEnabled || isRunning ? 1.0 : 0.45)
     }
-}
-
-// MARK: - Focus identifiers
-
-private enum Spot: Hashable {
-    case vector(Int)
-    case stop
-    case autoscroll
-    case clear
-    case logBody
 }
 
 // MARK: - Main view
 
 struct ContentView: View {
     @StateObject private var app = AppState.shared
-    @FocusState private var spot: Spot?
 
     private struct Vec {
         let title: String
@@ -226,13 +190,12 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            // 10-foot UI фон
             Color(red: 0.04, green: 0.04, blue: 0.06)
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
 
-                // ─────────── Шапка ───────────
+                // ─────────── Шапка (только индикация) ───────────
                 HStack(spacing: 18) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("tvOS Root")
@@ -241,10 +204,7 @@ struct ContentView: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
-
                     Spacer()
-
-                    // Статус-кластер
                     if case let .running(name, started) = app.phase {
                         Chip(text: "ВЫПОЛНЯЕТСЯ", color: .orange)
                         VStack(alignment: .leading, spacing: 2) {
@@ -256,19 +216,6 @@ struct ContentView: View {
                                     .foregroundColor(.orange)
                             }
                         }
-                        Button {
-                            app.requestStop()
-                        } label: {
-                            Label("Стоп", systemImage: "stop.fill")
-                                .font(.subheadline.weight(.bold))
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(Color.red.opacity(0.85)))
-                                .foregroundColor(.white)
-                        }
-                        .buttonStyle(.plain)
-                        .focusable(true)
-                        .focused($spot, equals: .stop)
                     } else {
                         if case .idle = app.phase {
                             Chip(text: "ОЖИДАНИЕ", color: .gray)
@@ -286,65 +233,84 @@ struct ContentView: View {
                     }
                 }
                 .padding(.horizontal, 8)
-                .padding(.bottom, 18)
+                .padding(.bottom, 14)
 
                 // ─────────── Колонки ───────────
                 HStack(alignment: .top, spacing: 22) {
 
-                    // Левая колонка: векторы
-                    VStack(spacing: 12) {
-                        ForEach(Array(vectors.enumerated()), id: \.offset) { idx, vec in
-                            VectorCard(
-                                title: vec.title,
-                                subtitle: vec.subtitle,
-                                isRunning: app.phase.runningName == vec.title,
-                                isEnabled: !app.phase.isRunning,
-                                isFocused: spot == .vector(idx),
-                                action: { app.start(vec.title, vec.run) }
-                            )
-                            .focused($spot, equals: .vector(idx))
+                    // Левая колонка: ЕДИСТВЕННЫЙ источник интерактива — List
+                    List {
+                        if app.phase.isRunning {
+                            Button {
+                                app.requestStop()
+                            } label: {
+                                HStack {
+                                    Image(systemName: "stop.fill")
+                                    Text("Остановить прогон")
+                                        .fontWeight(.bold)
+                                    Spacer()
+                                }
+                                .foregroundColor(.red)
+                            }
+                            .listRowBackground(Color.red.opacity(0.10))
                         }
-                    }
-                    .frame(width: 430)
-                    .focusSection()
 
-                    // Правая колонка: лог
-                    VStack(spacing: 10) {
-                        HStack(spacing: 12) {
-                            Text("Лог")
-                                .font(.subheadline.weight(.bold))
-                            Text("(\(app.logs.count))")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                        Section(header: Text("Векторы рутирования")) {
+                            ForEach(Array(vectors.enumerated()), id: \.offset) { _, vec in
+                                Button {
+                                    app.start(vec.title, vec.run)
+                                } label: {
+                                    VectorRowLabel(
+                                        title: vec.title,
+                                        subtitle: vec.subtitle,
+                                        isRunning: app.phase.runningName == vec.title,
+                                        isEnabled: !app.phase.isRunning
+                                    )
+                                }
+                                .disabled(app.phase.isRunning)
+                            }
+                        }
 
-                            Spacer()
-
+                        Section(header: Text("Лог")) {
                             Button {
                                 app.autoscroll.toggle()
                             } label: {
-                                Chip(text: app.autoscroll ? "АВТО ВКЛ" : "АВТО ВЫКЛ",
-                                     color: app.autoscroll ? .cyan : .gray)
+                                HStack {
+                                    Text("Автопрокрутка")
+                                    Spacer()
+                                    Chip(text: app.autoscroll ? "ВКЛ" : "ВЫКЛ",
+                                         color: app.autoscroll ? .cyan : .gray)
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .focusable(true)
-                            .focused($spot, equals: .autoscroll)
-
                             Button {
                                 app.clearLogs()
                             } label: {
-                                Chip(text: "ОЧИСТИТЬ", color: .purple)
+                                HStack {
+                                    Text("Очистить лог")
+                                    Spacer()
+                                    Text("(\(app.logs.count))")
+                                        .foregroundColor(.secondary)
+                                        .font(.caption)
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .focusable(true)
-                            .focused($spot, equals: .clear)
                         }
-                        .focusSection()
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .frame(width: 470)
+                    .focusSection()
+
+                    // Правая колонка: только просмотр лога
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Поток событий")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(.secondary)
 
                         ScrollViewReader { proxy in
                             ScrollView(.vertical) {
                                 LazyVStack(alignment: .leading, spacing: 3) {
                                     if app.logs.isEmpty {
-                                        Text("логов пока нет — выбери вектор слева и нажми OK")
+                                        Text("логов пока нет — выбери вектор и нажми OK")
                                             .font(.caption)
                                             .foregroundColor(.secondary)
                                             .padding(.top, 8)
@@ -360,29 +326,26 @@ struct ContentView: View {
                                 .padding(.vertical, 4)
                             }
                             .focusable(true)
-                            .focused($spot, equals: .logBody)
                             .background(RoundedRectangle(cornerRadius: 12)
                                 .fill(Color.white.opacity(0.03)))
                             .overlay(RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(Color.white.opacity(spot == .logBody ? 0.5 : 0.1),
-                                              lineWidth: spot == .logBody ? 2 : 1))
+                                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
                             .onChange(of: app.logs.count) {
                                 if app.autoscroll, let last = app.logs.last {
-                                    withAnimation(nil) {
-                                        proxy.scrollTo(last.id, anchor: .bottom)
-                                    }
+                                    proxy.scrollTo(last.id, anchor: .bottom)
                                 }
                             }
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .focusSection()
                 }
 
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 64)
-            .padding(.top, 48)
-            .padding(.bottom, 36)
+            .padding(.top, 44)
+            .padding(.bottom, 32)
         }
     }
 }
