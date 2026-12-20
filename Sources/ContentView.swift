@@ -59,6 +59,9 @@ func run_vnode_crucible_plus_trigger()
 @_silgen_name("run_vnode_rmdir_window_trigger")
 func run_vnode_rmdir_window_trigger()
 
+@_silgen_name("run_m2s_probe_trigger")
+func run_m2s_probe_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -249,6 +252,9 @@ struct ContentView: View {
         Vec(title: "V14. rmdir suspend-window (120 c)",
             subtitle: "ТОЧНАЯ механика CVE-2026-132409: rmdir(2048×._NNNNN+keep) держит vnode_suspend окно; гонки unlink/rename/RENAME_SWAP бьют link-lock без VL_SUSPENDED-гейта; probe на leaked suspend",
             run: run_vnode_rmdir_window_trigger),
+        Vec(title: "V15. M2S/IOSurfaceAccel probe",
+            subtitle: "Kernel OOB-write кандидат: IOSurfaceAcceleratorClient из песочницы, sel1 TransformSurfaceData 0x1b0, compressed-tile поверхности (CompressionType=3/AddressFormat=5); маяки 0x2c2/0x2c1/0x2d1",
+            run: run_m2s_probe_trigger),
     ]
 
     var body: some View {
@@ -299,7 +305,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.6 · +V14 rmdir window (точное окно 132409)" }
+    private var buildMarker: String { "UI v8.7 · +V15 M2S probe" }
 
     @ViewBuilder
     private var statusCluster: some View {
