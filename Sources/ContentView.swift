@@ -199,7 +199,7 @@ struct ContentView: View {
             subtitle: "заглушка: IOKit-заголовки отсутствуют в tvOS SDK",
             run: run_iokit_trigger),
         Vec(title: "V6. AppleAVD work-table",
-            subtitle: "CVE-2026-145441: синтетический H.264 с враждебными slice-заголовками → VTDecompression (живая kernel-write дыра на бете)",
+            subtitle: "CVE-2026-145441: 4 носителя (вкл. high-slice 1280×720 ×64 slices) × структурные мутации → VTDecompression",
             run: run_avd_trigger),
         Vec(title: "V7. AVE2/AVD client chaos",
             subtitle: "поведенческий зонд: lifecycle-гонки сессий (30k за 60 c — ядро держит)",
@@ -257,7 +257,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.3 · +V8 encoder" }
+    private var buildMarker: String { "UI v7.4 · high-slice carriers" }
 
     @ViewBuilder
     private var statusCluster: some View {
