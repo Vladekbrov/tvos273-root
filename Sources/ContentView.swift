@@ -38,6 +38,9 @@ func run_ave2_trigger()
 @_silgen_name("run_encoder_abuse_trigger")
 func run_encoder_abuse_trigger()
 
+@_silgen_name("run_iokit_sweep_trigger")
+func run_iokit_sweep_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -207,6 +210,9 @@ struct ContentView: View {
         Vec(title: "V8. Encoder abuse",
             subtitle: "энкодер ЖИВ (create=0): свойства-хаос + неперекрывающиеся PTS + mid-stream abort + 4-way contention (145426/132490-классы)",
             run: run_encoder_abuse_trigger),
+        Vec(title: "V9. Raw IOKit sweep",
+            subtitle: "AVE2/AVD/AGX/IOSurface user clients напрямую: селекторы 0..64 + crafted structs + open/close-гонка + stale-хендлы",
+            run: run_iokit_sweep_trigger),
     ]
 
     var body: some View {
@@ -257,7 +263,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.5 · V1b+closer" }
+    private var buildMarker: String { "UI v7.6 · +V9 raw IOKit" }
 
     @ViewBuilder
     private var statusCluster: some View {
