@@ -2,10 +2,11 @@ import SwiftUI
 
 // ============================================================
 // tvOS Root — интерфейс под пульт, канонический tvOS-паттерн:
-// ВСЕ интерактивные контролы живут внутри List (гарантированные
-// фокус + активация OK + системный зум). Правая колонка — чистый
-// дисплей лога (только скролл). Триггеры работают в фоне,
-// UI никогда не блокируется.
+// ВСЕ интерактивные контролы внутри List (гарантированные
+// фокус + активация OK + системный зум). Правая колонка —
+// чистый дисплей лога + UDP-зеркалирование на ПК.
+// Структура намеренно разбита на маленькие @ViewBuilder-секции:
+// один большой body не типизируется компилятором SwiftUI.
 // ============================================================
 
 // MARK: - C bridge
@@ -128,8 +129,6 @@ private struct Chip: View {
     }
 }
 
-/// Row content for one vector (rendered inside a List row — activation is
-/// handled by the tvOS List machinery, not by custom focus hacks).
 private struct VectorRowLabel: View {
     let title: String
     let subtitle: String
@@ -162,7 +161,7 @@ private struct VectorRowLabel: View {
     }
 }
 
-// MARK: - Main view
+// MARK: - Main view ( decomposed: each section is its own builder )
 
 struct ContentView: View {
     @StateObject private var app = AppState.shared
@@ -202,167 +201,14 @@ struct ContentView: View {
         ZStack {
             Color(red: 0.04, green: 0.04, blue: 0.06)
                 .ignoresSafeArea()
-
             VStack(spacing: 0) {
-
-                // ─────────── Шапка (только индикация) ───────────
-                HStack(spacing: 18) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("tvOS Root")
-                            .font(.title2.weight(.bold))
-                        Text("AppleTV14,1 · J255AP / T8110 · tvOS 27.3 beta 24K5286g")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                        Text("UI v5 · +V6 AppleAVD")
-                            .font(.caption2)
-                            .foregroundColor(.secondary.opacity(0.7))
-                    }
-                    Spacer()
-                    if case let .running(name, started) = app.phase {
-                        Chip(text: "ВЫПОЛНЯЕТСЯ", color: .orange)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(name)
-                                .font(.footnote.weight(.semibold))
-                            TimelineView(.periodic(from: started, by: 1)) { ctx in
-                                Text(fmtElapsed(Int(ctx.date.timeIntervalSince(started))))
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundColor(.orange)
-                            }
-                        }
-                    } else {
-                        if case .idle = app.phase {
-                            Chip(text: "ОЖИДАНИЕ", color: .gray)
-                        }
-                        if case let .done(name) = app.phase {
-                            Chip(text: "ЗАВЕРШЕН", color: .green)
-                            Text(name)
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                        }
-                        Text("стрелки — навигация · OK — запуск")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 14)
-
-                // ─────────── Колонки ───────────
+                headerBar
                 HStack(alignment: .top, spacing: 22) {
-
-                    // Левая колонка: ЕДИСТВЕННЫЙ источник интерактива — List
-                    List {
-                        if app.phase.isRunning {
-                            Button {
-                                app.requestStop()
-                            } label: {
-                                HStack {
-                                    Image(systemName: "stop.fill")
-                                    Text("Остановить прогон")
-                                        .fontWeight(.bold)
-                                    Spacer()
-                                }
-                                .foregroundColor(.red)
-                            }
-                            .listRowBackground(Color.red.opacity(0.10))
-                        }
-
-                        Section(header: Text("Векторы рутирования")) {
-                            ForEach(Array(vectors.enumerated()), id: \.offset) { _, vec in
-                                Button {
-                                    app.start(vec.title, vec.run)
-                                } label: {
-                                    VectorRowLabel(
-                                        title: vec.title,
-                                        subtitle: vec.subtitle,
-                                        isRunning: app.phase.runningName == vec.title,
-                                        isEnabled: !app.phase.isRunning
-                                    )
-                                }
-                                .disabled(app.phase.isRunning)
-                            }
-                        }
-
-                        Section(header: Text("Сетевой лог (UDP)")) {
-                            TextField("IP приёмника на ПК (порт 5140)", text: $logSink)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                            Text("Например 192.168.1.50. Каждая строка лога дублируется на ПК "
-                               "(там запустить tools/loglisten.py). Пусто — выключено.")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                        }
-
-                        Section(header: Text("Лог")) {
-                            Button {
-                                app.autoscroll.toggle()
-                            } label: {
-                                HStack {
-                                    Text("Автопрокрутка")
-                                    Spacer()
-                                    Chip(text: app.autoscroll ? "ВКЛ" : "ВЫКЛ",
-                                         color: app.autoscroll ? .cyan : .gray)
-                                }
-                            }
-                            Button {
-                                app.clearLogs()
-                            } label: {
-                                HStack {
-                                    Text("Очистить лог")
-                                    Spacer()
-                                    Text("(\(app.logs.count))")
-                                        .foregroundColor(.secondary)
-                                        .font(.caption)
-                                }
-                            }
-                        }
-                    }
-                    .listStyle(.plain)
-                    .frame(width: 470)
-                    .focusSection()
-
-                    // Правая колонка: только просмотр лога
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Поток событий")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.secondary)
-
-                        ScrollViewReader { proxy in
-                            ScrollView(.vertical) {
-                                LazyVStack(alignment: .leading, spacing: 3) {
-                                    if app.logs.isEmpty {
-                                        Text("логов пока нет — выбери вектор и нажми OK")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                            .padding(.top, 8)
-                                    }
-                                    ForEach(app.logs) { entry in
-                                        Text(entry.text)
-                                            .font(.system(.caption, design: .monospaced))
-                                            .foregroundColor(logTint(entry.text))
-                                            .id(entry.id)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 4)
-                            }
-                            .focusable(true)
-                            .background(RoundedRectangle(cornerRadius: 12)
-                                .fill(Color.white.opacity(0.03)))
-                            .overlay(RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
-                            .onChange(of: app.logs.count) {
-                                if app.autoscroll, let last = app.logs.last {
-                                    proxy.scrollTo(last.id, anchor: .bottom)
-                                }
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .focusSection()
+                    sideMenu
+                        .frame(width: 470)
+                    logColumn
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 64)
@@ -372,8 +218,197 @@ struct ContentView: View {
         .onAppear {
             tvos_log_set_sink(logSink)
         }
-        .onChange(of: logSink) {
+        .onChange(of: logSink) { _ in
             tvos_log_set_sink(logSink)
         }
+    }
+
+    // ─────────── Шапка ───────────
+
+    @ViewBuilder
+    private var headerBar: some View {
+        HStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("tvOS Root")
+                    .font(.title2.weight(.bold))
+                Text("AppleTV14,1 · J255AP / T8110 · tvOS 27.3 beta 24K5286g")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text(buildMarker)
+                    .font(.caption2)
+                    .foregroundColor(.secondary.opacity(0.7))
+            }
+            Spacer()
+            statusCluster
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 14)
+    }
+
+    private var buildMarker: String { "UI v6 · netlog · +V6 AVD" }
+
+    @ViewBuilder
+    private var statusCluster: some View {
+        if case let .running(name, started) = app.phase {
+            Chip(text: "ВЫПОЛНЯЕТСЯ", color: .orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(.footnote.weight(.semibold))
+                TimelineView(.periodic(from: started, by: 1)) { ctx in
+                    Text(fmtElapsed(Int(ctx.date.timeIntervalSince(started))))
+                        .font(.caption.monospacedDigit())
+                        .foregroundColor(.orange)
+                }
+            }
+        } else {
+            if case .idle = app.phase {
+                Chip(text: "ОЖИДАНИЕ", color: .gray)
+            }
+            if case let .done(name) = app.phase {
+                Chip(text: "ЗАВЕРШЕН", color: .green)
+                Text(name)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            Text("стрелки — навигация · OK — запуск")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+        }
+    }
+
+    // ─────────── Левая колонка (List = единственный интерактив) ───────────
+
+    private var sideMenu: some View {
+        List {
+            stopRow
+            vectorsSection
+            netSection
+            logControlsSection
+        }
+        .listStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var stopRow: some View {
+        if app.phase.isRunning {
+            Button {
+                app.requestStop()
+            } label: {
+                HStack {
+                    Image(systemName: "stop.fill")
+                    Text("Остановить прогон")
+                        .fontWeight(.bold)
+                    Spacer()
+                }
+                .foregroundColor(.red)
+            }
+            .listRowBackground(Color.red.opacity(0.10))
+        }
+    }
+
+    private var vectorsSection: some View {
+        Section(header: Text("Векторы рутирования")) {
+            ForEach(Array(vectors.enumerated()), id: \.offset) { _, vec in
+                Button {
+                    app.start(vec.title, vec.run)
+                } label: {
+                    VectorRowLabel(
+                        title: vec.title,
+                        subtitle: vec.subtitle,
+                        isRunning: app.phase.runningName == vec.title,
+                        isEnabled: !app.phase.isRunning
+                    )
+                }
+                .disabled(app.phase.isRunning)
+            }
+        }
+    }
+
+    private var netSection: some View {
+        Section(header: Text("Сетевой лог (UDP)")) {
+            TextField("IP приёмника на ПК (порт 5140)", text: $logSink)
+            Text(hintNet)
+                .font(.caption2)
+                .foregroundColor(.secondary)
+        }
+    }
+
+    private var hintNet: String {
+        "Например 192.168.1.50. Строки лога дублируются на ПК (tools/loglisten.py). Пусто — выключено."
+    }
+
+    private var logControlsSection: some View {
+        Section(header: Text("Лог")) {
+            Button {
+                app.autoscroll.toggle()
+            } label: {
+                HStack {
+                    Text("Автопрокрутка")
+                    Spacer()
+                    Chip(text: app.autoscroll ? "ВКЛ" : "ВЫКЛ",
+                         color: app.autoscroll ? .cyan : .gray)
+                }
+            }
+            Button {
+                app.clearLogs()
+            } label: {
+                HStack {
+                    Text("Очистить лог")
+                    Spacer()
+                    Text("(\(app.logs.count))")
+                        .foregroundColor(.secondary)
+                        .font(.caption)
+                }
+            }
+        }
+    }
+
+    // ─────────── Правая колонка (дисплей) ───────────
+
+    private var logColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Поток событий")
+                .font(.subheadline.weight(.bold))
+                .foregroundColor(.secondary)
+            logScroller
+        }
+    }
+
+    private var logScroller: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: 3) {
+                    if app.logs.isEmpty {
+                        Text(emptyHint)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.top, 8)
+                    }
+                    ForEach(app.logs) { entry in
+                        Text(entry.text)
+                            .font(.system(.caption, design: .monospaced))
+                            .foregroundColor(logTint(entry.text))
+                            .id(entry.id)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
+            }
+            .focusable(true)
+            .background(RoundedRectangle(cornerRadius: 12)
+                .fill(Color.white.opacity(0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+            .onChange(of: app.logs.count) { _ in
+                if app.autoscroll, let last = app.logs.last {
+                    proxy.scrollTo(last.id, anchor: .bottom)
+                }
+            }
+        }
+    }
+
+    private var emptyHint: String {
+        "логов пока нет — выбери вектор и нажми OK"
     }
 }
