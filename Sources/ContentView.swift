@@ -32,6 +32,9 @@ func run_iokit_trigger()
 @_silgen_name("run_avd_trigger")
 func run_avd_trigger()
 
+@_silgen_name("run_ave2_trigger")
+func run_ave2_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -195,6 +198,9 @@ struct ContentView: View {
         Vec(title: "V6. AppleAVD work-table",
             subtitle: "CVE-2026-145441: синтетический H.264 с враждебными slice-заголовками → VTDecompression (живая kernel-write дыра на бете)",
             run: run_avd_trigger),
+        Vec(title: "V7. AVE2/AVD client chaos",
+            subtitle: "поведенческий зонд: lifecycle-гонки сессий + экстремальные свойства энкодера (CVE-2026-145426/132490-семейство)",
+            run: run_ave2_trigger),
     ]
 
     var body: some View {
@@ -245,7 +251,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v6 · netlog · +V6 AVD" }
+    private var buildMarker: String { "UI v7 · netlog · +V6 AVD +V7 chaos" }
 
     @ViewBuilder
     private var statusCluster: some View {
