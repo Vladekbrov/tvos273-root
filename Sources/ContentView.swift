@@ -257,7 +257,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.4 · high-slice carriers" }
+    private var buildMarker: String { "UI v7.5 · V1b+closer" }
 
     @ViewBuilder
     private var statusCluster: some View {
