@@ -59,6 +59,9 @@ func run_vnode_crucible_plus_trigger()
 @_silgen_name("run_vnode_rmdir_window_trigger")
 func run_vnode_rmdir_window_trigger()
 
+@_silgen_name("run_vnode_soak_trigger")
+func run_vnode_soak_trigger()
+
 @_silgen_name("run_m2s_probe_trigger")
 func run_m2s_probe_trigger()
 
@@ -252,6 +255,9 @@ struct ContentView: View {
         Vec(title: "V14. rmdir suspend-window (120 c)",
             subtitle: "ТОЧНАЯ механика CVE-2026-132409: rmdir(2048×._NNNNN+keep) держит vnode_suspend окно; гонки unlink/rename/RENAME_SWAP бьют link-lock без VL_SUSPENDED-гейта; probe на leaked suspend",
             run: run_vnode_rmdir_window_trigger),
+        Vec(title: "V14b. Suspend-марафон (600 c)",
+            subtitle: "То же окно, 10-минутная сессия — для марафона: вероятность UAF растёт с числом активаций (Milions окон/час). Жмите повторно сколько угодно",
+            run: run_vnode_soak_trigger),
         Vec(title: "V15. M2S/IOSurfaceAccel probe",
             subtitle: "Kernel OOB-write кандидат: IOSurfaceAcceleratorClient из песочницы, sel1 TransformSurfaceData 0x1b0, compressed-tile поверхности (CompressionType=3/AddressFormat=5); маяки 0x2c2/0x2c1/0x2d1",
             run: run_m2s_probe_trigger),
@@ -305,7 +311,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.17 · истинная grammatika plosshape" }
+    private var buildMarker: String { "UI v8.18 · V14b марафон 600s" }
 
     @ViewBuilder
     private var statusCluster: some View {
