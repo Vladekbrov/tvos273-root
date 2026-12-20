@@ -44,6 +44,9 @@ func run_encoder_abuse_trigger()
 @_silgen_name("run_iokit_sweep_trigger")
 func run_iokit_sweep_trigger()
 
+@_silgen_name("run_iosurface_probe_trigger")
+func run_iosurface_probe_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -219,6 +222,9 @@ struct ContentView: View {
         Vec(title: "V9. Raw IOKit sweep",
             subtitle: "AVE2/AVD/AGX/IOSurface user clients напрямую: селекторы 0..64 + crafted structs + open/close-гонка + stale-хендлы",
             run: run_iokit_sweep_trigger),
+        Vec(title: "V10a. IOSurface notify probe",
+            subtitle: "CVE-2026-112477-семейство: достижимость SetSurfaceNotify/RemoveNotify из песочницы + переиспользование ID (без гонки)",
+            run: run_iosurface_probe_trigger),
     ]
 
     var body: some View {
@@ -269,7 +275,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.7 · +V1c crucible" }
+    private var buildMarker: String { "UI v7.8 · +V10a IOSurface probe" }
 
     @ViewBuilder
     private var statusCluster: some View {
