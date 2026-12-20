@@ -35,6 +35,9 @@ func run_avd_trigger()
 @_silgen_name("run_ave2_trigger")
 func run_ave2_trigger()
 
+@_silgen_name("run_encoder_abuse_trigger")
+func run_encoder_abuse_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -199,8 +202,11 @@ struct ContentView: View {
             subtitle: "CVE-2026-145441: синтетический H.264 с враждебными slice-заголовками → VTDecompression (живая kernel-write дыра на бете)",
             run: run_avd_trigger),
         Vec(title: "V7. AVE2/AVD client chaos",
-            subtitle: "поведенческий зонд: lifecycle-гонки сессий + экстремальные свойства энкодера (CVE-2026-145426/132490-семейство)",
+            subtitle: "поведенческий зонд: lifecycle-гонки сессий (30k за 60 c — ядро держит)",
             run: run_ave2_trigger),
+        Vec(title: "V8. Encoder abuse",
+            subtitle: "энкодер ЖИВ (create=0): свойства-хаос + неперекрывающиеся PTS + mid-stream abort + 4-way contention (145426/132490-классы)",
+            run: run_encoder_abuse_trigger),
     ]
 
     var body: some View {
@@ -251,7 +257,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.2 · valid-carriers · +V6 +V7" }
+    private var buildMarker: String { "UI v7.3 · +V8 encoder" }
 
     @ViewBuilder
     private var statusCluster: some View {
