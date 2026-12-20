@@ -50,6 +50,9 @@ func run_iosurface_probe_trigger()
 @_silgen_name("run_avd_ave_race_trigger")
 func run_avd_ave_race_trigger()
 
+@_silgen_name("run_codec_confusion_trigger")
+func run_codec_confusion_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -231,6 +234,9 @@ struct ContentView: View {
         Vec(title: "V11. AVD/AVE race battery",
             subtitle: "Гонки по отпечаткам release-валидаторов AVE2: feeder-vs-killer (client-die), undrained-stop, DPB-flood без дренажа, взаимное уничтожение пар сессий",
             run: run_avd_ave_race_trigger),
+        Vec(title: "V12. AVD codec confusion",
+            subtitle: "Декодер-сторона: дескриптор сессии ≠ дескриптор буфера (avc1/hvc1 крест-накрест), midstream-переключение кодека, аномалии size/pts — против release-валидатора buffer/session codec",
+            run: run_codec_confusion_trigger),
     ]
 
     var body: some View {
@@ -281,7 +287,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.3 · V11 kill-budget + rate-breaker" }
+    private var buildMarker: String { "UI v8.4 · +V12 AVD codec confusion" }
 
     @ViewBuilder
     private var statusCluster: some View {
