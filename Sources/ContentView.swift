@@ -305,7 +305,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.9 · V14 wrk-путь + V15 ABI-фиксы" }
+    private var buildMarker: String { "UI v8.10 · V15 реестр-фикс + V14 watchdog" }
 
     @ViewBuilder
     private var statusCluster: some View {
