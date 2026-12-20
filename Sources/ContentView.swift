@@ -203,6 +203,9 @@ struct ContentView: View {
                         Text("AppleTV14,1 · J255AP / T8110 · tvOS 27.3 beta 24K5286g")
                             .font(.caption2)
                             .foregroundColor(.secondary)
+                        Text("UI build 6b6bf6a (List-activation)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary.opacity(0.7))
                     }
                     Spacer()
                     if case let .running(name, started) = app.phase {
