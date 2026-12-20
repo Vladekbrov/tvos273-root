@@ -281,7 +281,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.2 · V11 no-reorder + circuit breakers" }
+    private var buildMarker: String { "UI v8.3 · V11 kill-budget + rate-breaker" }
 
     @ViewBuilder
     private var statusCluster: some View {
