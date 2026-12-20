@@ -45,6 +45,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -107,7 +108,7 @@ static int hold_slot(const char *path) {
     memset(&al, 0, sizeof(al));
     al.bitmapcount = ATTR_BIT_MAP_COUNT;
     al.commonattr  = ATTR_CMN_NAME | ATTR_CMN_OBJTYPE | ATTR_CMN_FULLPATH |
-                     ATTR_CMN_MODTIME | ATTR_CMN_DEV | ATTR_CMN_PARENTID;
+                     ATTR_CMN_MODTIME | ATTR_CMN_PARENTID; /* ATTR_CMN_DEV: absent in tvOS SDK */
     char buf[2048];
     return getattrlist(path, &al, buf, sizeof(buf), 0);
 }
