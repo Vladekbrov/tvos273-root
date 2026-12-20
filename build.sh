@@ -1,18 +1,34 @@
 #!/bin/bash
-# build.sh - build the tvOS 27.3 beta auto-root PoC for arm64e (Apple TV 4K 3gen, T8110)
-# Requires Xcode with tvOS SDK.
-set -e
+# build.sh - build the appleTvRoot SwiftUI app for tvOS arm64e (unsigned)
+# Target: Apple TV 4K 3gen (J255AP / T8110), tvOS 27.3 beta 24K5286g.
+# Requires: Xcode with tvOS SDK + xcodegen (brew install xcodegen).
+# Mirrors .github/workflows/tvos.yml; artifact lands in dist/appleTvRoot-unsigned.ipa
+set -euo pipefail
+cd "$(dirname "$0")"
 
-SDK=$(xcrun -sdk appletvos --show-sdk-path 2>/dev/null || true)
-if [ -z "$SDK" ]; then
-    echo "no tvOS SDK found; install Xcode"; exit 1
-fi
+command -v xcodegen >/dev/null || { echo "install xcodegen: brew install xcodegen"; exit 1; }
+xcrun -sdk appletvos --show-sdk-path >/dev/null || { echo "no tvOS SDK; install Xcode"; exit 1; }
 
-xcrun -sdk appletvos clang -arch arm64e -isysroot "$SDK" \
-    -framework IOKit -framework CoreFoundation \
-    -o tvos273-root \
-    ExploitRunner.c trigger_vnode_link_lock.c trigger_vmo_snapshot.c trigger_iokit.c \
-    -lpthread
+xcodegen generate --spec project.yml
 
-echo "built ./tvos273-root"
-echo "This is a SwiftUI app — build via xcodebuild/project.yml for IPA packaging"
+xcodebuild \
+  -project appleTvRoot.xcodeproj \
+  -scheme appleTvRoot \
+  -configuration Release \
+  -destination 'generic/platform=tvOS' \
+  -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGN_IDENTITY= \
+  build
+
+APP=$(find build -type d -name "appleTvRoot.app" | head -1)
+test -n "$APP" || { echo "no .app produced"; exit 1; }
+
+rm -rf dist && mkdir -p dist/Payload
+cp -R "$APP" dist/Payload/
+(cd dist && zip -qry appleTvRoot-unsigned.ipa Payload)
+
+echo
+echo "built: dist/appleTvRoot-unsigned.ipa (UNSIGNED)"
+echo "sign & install: Sideloadly / AltStore / Xcode (free Apple ID = 7-day certs)"
