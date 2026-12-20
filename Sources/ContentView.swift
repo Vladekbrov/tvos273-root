@@ -17,6 +17,9 @@ func run_vnode_trigger()
 @_silgen_name("run_vnode_hot_trigger")
 func run_vnode_hot_trigger()
 
+@_silgen_name("run_vnode_crucible_trigger")
+func run_vnode_crucible_trigger()
+
 @_silgen_name("run_vmo_trigger")
 func run_vmo_trigger()
 
@@ -263,7 +266,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.6 · +V9 raw IOKit" }
+    private var buildMarker: String { "UI v7.7 · +V1c crucible" }
 
     @ViewBuilder
     private var statusCluster: some View {
