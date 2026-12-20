@@ -28,6 +28,9 @@ func run_phystokv_trigger()
 @_silgen_name("run_iokit_trigger")
 func run_iokit_trigger()
 
+@_silgen_name("run_avd_trigger")
+func run_avd_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -186,6 +189,9 @@ struct ContentView: View {
         Vec(title: "V5. IOKit sweep",
             subtitle: "заглушка: IOKit-заголовки отсутствуют в tvOS SDK",
             run: run_iokit_trigger),
+        Vec(title: "V6. AppleAVD work-table",
+            subtitle: "CVE-2026-145441: синтетический H.264 с враждебными slice-заголовками → VTDecompression (живая kernel-write дыра на бете)",
+            run: run_avd_trigger),
     ]
 
     var body: some View {
@@ -203,7 +209,7 @@ struct ContentView: View {
                         Text("AppleTV14,1 · J255AP / T8110 · tvOS 27.3 beta 24K5286g")
                             .font(.caption2)
                             .foregroundColor(.secondary)
-                        Text("UI build 6b6bf6a (List-activation)")
+                        Text("UI v5 · +V6 AppleAVD")
                             .font(.caption2)
                             .foregroundColor(.secondary.opacity(0.7))
                     }

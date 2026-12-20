@@ -45,3 +45,4 @@ targets:
     frameworks:
       - IOKit
       - CoreFoundation
+      - VideoToolbox
