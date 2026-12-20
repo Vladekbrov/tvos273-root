@@ -53,6 +53,12 @@ func run_avd_ave_race_trigger()
 @_silgen_name("run_codec_confusion_trigger")
 func run_codec_confusion_trigger()
 
+@_silgen_name("run_vnode_crucible_plus_trigger")
+func run_vnode_crucible_plus_trigger()
+
+@_silgen_name("run_vnode_rmdir_window_trigger")
+func run_vnode_rmdir_window_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -237,6 +243,12 @@ struct ContentView: View {
         Vec(title: "V12. AVD codec confusion",
             subtitle: "Декодер-сторона: дескриптор сессии ≠ дескриптор буфера (avc1/hvc1 крест-накрест), midstream-переключение кодека, аномалии size/pts — против release-валидатора buffer/session codec",
             run: run_codec_confusion_trigger),
+        Vec(title: "V13. Crucible+ (vnode, 180 c)",
+            subtitle: "CVE-2026-132409: четыре новых рычага поверх фона V1c — renamex-swap имён, pager-давление (truncate/pwrite/fdatasync), setattr-шторм, readdir- contence каталога",
+            run: run_vnode_crucible_plus_trigger),
+        Vec(title: "V14. rmdir suspend-window (120 c)",
+            subtitle: "ТОЧНАЯ механика CVE-2026-132409: rmdir(2048×._NNNNN+keep) держит vnode_suspend окно; гонки unlink/rename/RENAME_SWAP бьют link-lock без VL_SUSPENDED-гейта; probe на leaked suspend",
+            run: run_vnode_rmdir_window_trigger),
     ]
 
     var body: some View {
@@ -287,7 +299,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.4 · +V12 AVD codec confusion" }
+    private var buildMarker: String { "UI v8.6 · +V14 rmdir window (точное окно 132409)" }
 
     @ViewBuilder
     private var statusCluster: some View {
