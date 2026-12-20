@@ -186,6 +186,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V1c. Same-Name Crucible",
+            subtitle: "CVE-2026-132409: ВЕСЬ контент на одном имени X — link/rename + unlink-лоб + holder + closer + suspender · ~90 c",
+            run: run_vnode_crucible_trigger),
         Vec(title: "V1b. HotLink × Suspend",
             subtitle: "точечная механика fix-диффа: hot inode + 1024 hardlinks + clonefile-suspend · ~60 c",
             run: run_vnode_hot_trigger),
