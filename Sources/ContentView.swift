@@ -275,7 +275,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.8 · +V10a IOSurface probe" }
+    private var buildMarker: String { "UI v7.9 · V1c 300s soak" }
 
     @ViewBuilder
     private var statusCluster: some View {
