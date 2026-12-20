@@ -47,6 +47,9 @@ func run_iokit_sweep_trigger()
 @_silgen_name("run_iosurface_probe_trigger")
 func run_iosurface_probe_trigger()
 
+@_silgen_name("run_avd_ave_race_trigger")
+func run_avd_ave_race_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -225,6 +228,9 @@ struct ContentView: View {
         Vec(title: "V10a. IOSurface notify probe",
             subtitle: "CVE-2026-112477-семейство: достижимость SetSurfaceNotify/RemoveNotify из песочницы + переиспользование ID (без гонки)",
             run: run_iosurface_probe_trigger),
+        Vec(title: "V11. AVD/AVE race battery",
+            subtitle: "Гонки по отпечаткам release-валидаторов AVE2: feeder-vs-killer (client-die), undrained-stop, DPB-flood без дренажа, взаимное уничтожение пар сессий",
+            run: run_avd_ave_race_trigger),
     ]
 
     var body: some View {
@@ -275,7 +281,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v7.9 · V1c 300s soak" }
+    private var buildMarker: String { "UI v8.0 · +V11 AVD/AVE race battery" }
 
     @ViewBuilder
     private var statusCluster: some View {
