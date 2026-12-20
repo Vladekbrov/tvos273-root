@@ -65,6 +65,9 @@ func run_vnode_soak_trigger()
 @_silgen_name("run_m2s_probe_trigger")
 func run_m2s_probe_trigger()
 
+@_silgen_name("run_upl_race_trigger")
+func run_upl_race_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -261,6 +264,9 @@ struct ContentView: View {
         Vec(title: "V15. M2S/IOSurfaceAccel probe",
             subtitle: "Kernel OOB-write кандидат: IOSurfaceAcceleratorClient из песочницы, sel1 TransformSurfaceData 0x1b0, compressed-tile поверхности (CompressionType=3/AddressFormat=5); маяки 0x2c2/0x2c1/0x2d1",
             run: run_m2s_probe_trigger),
+        Vec(title: "V16. UPL race battery (60 c)",
+            subtitle: "Живой в бете UPL-путь (фикс vm_upl_sk_retype_back отсутствует): read/write/copy-гонки против churn-dealloc регионов + UBC read-vs-truncate; gen-верификатор stale-writes",
+            run: run_upl_race_trigger),
     ]
 
     var body: some View {
@@ -311,7 +317,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.18 · V14b марафон 600s" }
+    private var buildMarker: String { "UI v8.19 · +V16 UPL races" }
 
     @ViewBuilder
     private var statusCluster: some View {
