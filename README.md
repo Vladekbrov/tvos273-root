@@ -46,6 +46,20 @@ brew install xcodegen
 ./build.sh          # -> dist/appleTvRoot-unsigned.ipa (UNSIGNED)
 ```
 
+## Live logs from the device (UDP mirror)
+
+The app can mirror every log line over UDP to your PC in real time — no Xcode/Mac needed
+for iteration telemetry:
+
+1. On the PC: `python tools/loglisten.py` (default port 5140, appends to `tvos-logs.txt`).
+2. Windows firewall, once (admin):
+   `netsh advfirewall firewall add rule name="tvos-root-logs" dir=in action=allow protocol=UDP localport=5140`
+3. In the app: field «IP приёмника» = your PC's LAN IP (persisted). Empty = disabled.
+
+Limits: a kernel panic cuts the stream (the last line before the reboot is the marker;
+the TV visibly reboots). Full crash-report retrieval still needs Xcode/Device Logs or,
+post-jailbreak, SSH.
+
 ## Sign & install
 
 1. Sign the unsigned IPA with your own certificate: Sideloadly / AltStore / Xcode.

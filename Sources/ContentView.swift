@@ -34,6 +34,9 @@ func run_avd_trigger()
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
+@_silgen_name("tvos_log_set_sink")
+func tvos_log_set_sink(_ spec: UnsafePointer<CChar>)
+
 @_silgen_name("tvos_log_swift")
 func tvos_log_swift(_ message: UnsafePointer<CChar>) {
     let s = String(cString: message)
@@ -163,6 +166,7 @@ private struct VectorRowLabel: View {
 
 struct ContentView: View {
     @StateObject private var app = AppState.shared
+    @AppStorage("logSink") private var logSink: String = ""
 
     private struct Vec {
         let title: String
@@ -280,6 +284,16 @@ struct ContentView: View {
                             }
                         }
 
+                        Section(header: Text("Сетевой лог (UDP)")) {
+                            TextField("IP приёмника на ПК (порт 5140)", text: $logSink)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            Text("Например 192.168.1.50. Каждая строка лога дублируется на ПК "
+                               "(там запустить tools/loglisten.py). Пусто — выключено.")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+
                         Section(header: Text("Лог")) {
                             Button {
                                 app.autoscroll.toggle()
@@ -354,6 +368,12 @@ struct ContentView: View {
             .padding(.horizontal, 64)
             .padding(.top, 44)
             .padding(.bottom, 32)
+        }
+        .onAppear {
+            tvos_log_set_sink(logSink)
+        }
+        .onChange(of: logSink) {
+            tvos_log_set_sink(logSink)
         }
     }
 }
