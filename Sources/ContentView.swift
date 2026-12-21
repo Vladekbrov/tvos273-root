@@ -80,6 +80,9 @@ func run_avd_145441_trigger()
 @_silgen_name("run_audioqueue_probe_trigger")
 func run_audioqueue_probe_trigger()
 
+@_silgen_name("run_m2s_matrix_trigger")
+func run_m2s_matrix_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -291,6 +294,9 @@ struct ContentView: View {
         Vec(title: "V20. AudioQueue capacity probe",
             subtitle: "CVE-2026-132350: mAudioDataByteSize>capacity через публичное поле — daemon-side OOB read (LEAK-звено); оракул OSStatus 0xfffefb81-дифференциал + здоровье демона",
             run: run_audioqueue_probe_trigger),
+        Vec(title: "V21. M2S record matrix",
+            subtitle: "M2S_F5084_RECEIPT: sel 0..15 × нативные размеры (record #8 = 8 байт, не пробовался); полный словарь kr; UNGATED-флаг вне стены 0x2c2/2c7/2f0",
+            run: run_m2s_matrix_trigger),
     ]
 
     var body: some View {
@@ -341,7 +347,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.28 · +V19 145441 +V20 AudioQueue" }
+    private var buildMarker: String { "UI v8.29 · +V21 M2S matrix" }
 
     @ViewBuilder
     private var statusCluster: some View {
