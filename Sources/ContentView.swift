@@ -71,6 +71,9 @@ func run_upl_race_trigger()
 @_silgen_name("run_avd_inprocess_trigger")
 func run_avd_inprocess_trigger()
 
+@_silgen_name("run_ave_cbp0_probe_trigger")
+func run_ave_cbp0_probe_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -273,6 +276,9 @@ struct ContentView: View {
         Vec(title: "V17. AVD in-process torture",
             subtitle: "CVE-2024-27804 методология: VTApplyRestrictions(1) (декод в наш процесс), baseline-корм, mid-stream PS-swap мутанты, async-декод + мгновенный invalidate сэмплов/сессии",
             run: run_avd_inprocess_trigger),
+        Vec(title: "V18. AVE2 CBP0 knob probe",
+            subtitle: "CVE-2026-145426 (механика proven): ищем knob пары count/size — StaticAreaCBP0Cntr/RCMode/SVENumprops + CVBuffer-attachments c P-кандидатами 0x121..0x10000, encode-ячейки; при product≥0x481 — линейная запись в куче",
+            run: run_ave_cbp0_probe_trigger),
     ]
 
     var body: some View {
@@ -323,7 +329,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.25 · +V17 AVD in-process" }
+    private var buildMarker: String { "UI v8.26 · +V18 CBP0 knob probe" }
 
     @ViewBuilder
     private var statusCluster: some View {
