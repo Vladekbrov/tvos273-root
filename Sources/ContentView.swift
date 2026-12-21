@@ -92,6 +92,12 @@ func run_avd_surgical_trigger()
 @_silgen_name("run_decmpfs_leak_trigger")
 func run_decmpfs_leak_trigger()
 
+@_silgen_name("run_3d_importer_trigger")
+func run_3d_importer_trigger()
+
+@_silgen_name("run_audio_file_trigger")
+func run_audio_file_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -315,6 +321,12 @@ struct ContentView: View {
         Vec(title: "V24. decmpfs leak probe",
             subtitle: "CVE-2026-132470/112411: crafted com.apple.decmpfs xattr (2 раскладки × 4 алгоритма, zlib-stored blob) + read + kernel-VA-скан выхода; j255 kernel-side компоненты dead/identical → щуп userspace-компонента",
             run: run_decmpfs_leak_trigger),
+        Vec(title: "V25. 3D-import carriers (SceneKit)",
+            subtitle: "CVE-2026-132305/113973/132386/113977: usdz blend-shape count-mismatch (3→6→8) + dae 32-bit count-wrap + pranges>0xffff + particle-count >= 2^32 через KVC; dlopen-проба SceneKit/RealityKit/ModelIO",
+            run: run_3d_importer_trigger),
+        Vec(title: "V26. apac/CAF carriers",
+            subtitle: "CVE-2026-132349: crafted CAF (apac 4ch desc + junk frames ×2, lpcm-контроль) через AVAudioFile; внешний гейт apac-конвейера перед глубоким APAC metadata-тестом",
+            run: run_audio_file_trigger),
     ]
 
     var body: some View {
@@ -365,7 +377,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.32 · +V24 decmpfs leak" }
+    private var buildMarker: String { "UI v8.33 · +V25/V26 3D+apac" }
 
     @ViewBuilder
     private var statusCluster: some View {
