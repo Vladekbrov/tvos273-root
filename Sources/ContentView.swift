@@ -74,6 +74,12 @@ func run_avd_inprocess_trigger()
 @_silgen_name("run_ave_cbp0_probe_trigger")
 func run_ave_cbp0_probe_trigger()
 
+@_silgen_name("run_avd_145441_trigger")
+func run_avd_145441_trigger()
+
+@_silgen_name("run_audioqueue_probe_trigger")
+func run_audioqueue_probe_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -279,6 +285,12 @@ struct ContentView: View {
         Vec(title: "V18. AVE2 CBP0 knob probe",
             subtitle: "CVE-2026-145426 (механика proven): ищем knob пары count/size — StaticAreaCBP0Cntr/RCMode/SVENumprops + CVBuffer-attachments c P-кандидатами 0x121..0x10000, encode-ячейки; при product≥0x481 — линейная запись в куче",
             run: run_ave_cbp0_probe_trigger),
+        Vec(title: "V19. AVD 145441 battery",
+            subtitle: "TOЧНАЯ мишень: slice-size-patch fn без window-контроля в бете; lying-PMT TS carriers + descriptor-swap + in-process async churn x30; оракул panic/ips",
+            run: run_avd_145441_trigger),
+        Vec(title: "V20. AudioQueue capacity probe",
+            subtitle: "CVE-2026-132350: mAudioDataByteSize>capacity через публичное поле — daemon-side OOB read (LEAK-звено); оракул OSStatus 0xfffefb81-дифференциал + здоровье демона",
+            run: run_audioqueue_probe_trigger),
     ]
 
     var body: some View {
@@ -329,7 +341,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.26 · +V18 CBP0 knob probe" }
+    private var buildMarker: String { "UI v8.28 · +V19 145441 +V20 AudioQueue" }
 
     @ViewBuilder
     private var statusCluster: some View {

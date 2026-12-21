@@ -46,3 +46,4 @@ targets:
       - IOKit
       - CoreFoundation
       - VideoToolbox
+      - AudioToolbox
