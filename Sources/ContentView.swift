@@ -317,7 +317,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.20 · V16 диагностика" }
+    private var buildMarker: String { "UI v8.21 · V16 mmap-арена" }
 
     @ViewBuilder
     private var statusCluster: some View {
