@@ -86,6 +86,9 @@ func run_m2s_matrix_trigger()
 @_silgen_name("run_version_audit_trigger")
 func run_version_audit_trigger()
 
+@_silgen_name("run_avd_surgical_trigger")
+func run_avd_surgical_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -303,6 +306,9 @@ struct ContentView: View {
         Vec(title: "V22. Version audit (C8)",
             subtitle: "Рантайм-версии ColorSync/AudioToolbox/TCC/ImageIO/ModelIO/libusd vs фикс-волна: PRE-FIX = кластер C1-C5/C7 ЖИВ на бете; решает, какие carriers вообще актуальны",
             run: run_version_audit_trigger),
+        Vec(title: "V23. AVD surgical carriers",
+            subtitle: "Самопроверенные байт-патчи (maxref-дивергенция SPS / level 90/30 / tiles 2×1) × match+swap дескрипторы; ось A1/A2 от variant-отряда в проде",
+            run: run_avd_surgical_trigger),
     ]
 
     var body: some View {
@@ -353,7 +359,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.30 · +V22 version audit" }
+    private var buildMarker: String { "UI v8.31 · +V23 surgical carriers" }
 
     @ViewBuilder
     private var statusCluster: some View {
