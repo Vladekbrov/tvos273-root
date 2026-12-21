@@ -104,6 +104,9 @@ func run_car_probes_trigger()
 @_silgen_name("run_avd_dual_violator_trigger")
 func run_avd_dual_violator_trigger()
 
+@_silgen_name("run_ave2_assert_trigger")
+func run_ave2_assert_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -339,6 +342,9 @@ struct ContentView: View {
         Vec(title: "V28. AVD dual-violator",
             subtitle: "Foveation-матрица против названных гейтов: validateFields enum {2,3,5} + patchSliceDataSize bounds (145441); одиночные байт-флипы у V23-якорей (0x09/0x2f/0x31/0x51), атрибуция по тегам",
             run: run_avd_dual_violator_trigger),
+        Vec(title: "V29. AVE2 assert-violator",
+            subtitle: "f673 release-ассерты (iLayerNum/iLastFrameNumber/iBase-sRect): дверь AppleAVE2Driver, record idx6 in 0x30; нарушители layer/sequence/signedness по u32-слотам; оракул = kr-vocabulary divergence",
+            run: run_ave2_assert_trigger),
     ]
 
     var body: some View {
@@ -389,7 +395,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.35 · +V28 AVD dual-violator" }
+    private var buildMarker: String { "UI v8.36 · +V29 AVE2 assert" }
 
     @ViewBuilder
     private var statusCluster: some View {
