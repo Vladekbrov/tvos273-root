@@ -68,6 +68,9 @@ func run_m2s_probe_trigger()
 @_silgen_name("run_upl_race_trigger")
 func run_upl_race_trigger()
 
+@_silgen_name("run_avd_inprocess_trigger")
+func run_avd_inprocess_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -267,6 +270,9 @@ struct ContentView: View {
         Vec(title: "V16. UPL race battery (60 c)",
             subtitle: "Живой в бете UPL-путь (фикс vm_upl_sk_retype_back отсутствует): read/write/copy-гонки против churn-dealloc регионов + UBC read-vs-truncate; gen-верификатор stale-writes",
             run: run_upl_race_trigger),
+        Vec(title: "V17. AVD in-process torture",
+            subtitle: "CVE-2024-27804 методология: VTApplyRestrictions(1) (декод в наш процесс), baseline-корм, mid-stream PS-swap мутанты, async-декод + мгновенный invalidate сэмплов/сессии",
+            run: run_avd_inprocess_trigger),
     ]
 
     var body: some View {
@@ -317,7 +323,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.24 · V16 точный детектор" }
+    private var buildMarker: String { "UI v8.25 · +V17 AVD in-process" }
 
     @ViewBuilder
     private var statusCluster: some View {
