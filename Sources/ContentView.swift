@@ -110,6 +110,9 @@ func run_ave2_assert_trigger()
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
+@_silgen_name("run_carrier_dropzone_trigger")
+func run_carrier_dropzone_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -351,6 +354,9 @@ struct ContentView: View {
         Vec(title: "V30. AVE2 Config ladder",
             subtitle: "V29c-кодификация: cfg-store-блок Config питается из входных qword 0x28/0x30 -> варианты {MAX,2,5,{2,5}} × ProcKr-baseline после каждого; дивергенция = layer-номера cfg-кормлены",
             run: run_ave2_config_ladder_trigger),
+        Vec(title: "V31. Carrier dropzone",
+            subtitle: "HTTP-доставка новых карридеров без пересборки: manifest.txt + файлы с ПК (tools/lancarry_server.py), фид по расширению (.car→CoreUI, .caf→AVAudioFile, .usdz/.dae→SceneKit); sink = поле «Сетевой лог»",
+            run: run_carrier_dropzone_trigger),
     ]
 
     var body: some View {
@@ -401,7 +407,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.40 · +V30 Config ladder" }
+    private var buildMarker: String { "UI v8.41 · +V31 dropzone" }
 
     @ViewBuilder
     private var statusCluster: some View {
