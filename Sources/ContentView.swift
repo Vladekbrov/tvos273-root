@@ -395,7 +395,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.36 · +V29 AVE2 assert" }
+    private var buildMarker: String { "UI v8.37 · +V21b shape matrix" }
 
     @ViewBuilder
     private var statusCluster: some View {
