@@ -101,6 +101,9 @@ func run_audio_file_trigger()
 @_silgen_name("run_car_probes_trigger")
 func run_car_probes_trigger()
 
+@_silgen_name("run_avd_dual_violator_trigger")
+func run_avd_dual_violator_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -333,6 +336,9 @@ struct ContentView: View {
         Vec(title: "V27. CoreUI .car probes",
             subtitle: "CVE-2026-132400/132401/132403/132511: три синтетических Assets.car (geometry-liar / rendition_length 0xFFFFFFF0 / DWAR-declared +0x8000) через динамический CoreUI CUICatalog; writer верифицирован on-device на iOS 27.2",
             run: run_car_probes_trigger),
+        Vec(title: "V28. AVD dual-violator",
+            subtitle: "Foveation-матрица против названных гейтов: validateFields enum {2,3,5} + patchSliceDataSize bounds (145441); одиночные байт-флипы у V23-якорей (0x09/0x2f/0x31/0x51), атрибуция по тегам",
+            run: run_avd_dual_violator_trigger),
     ]
 
     var body: some View {
@@ -383,7 +389,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.34 · +V27 CoreUI car" }
+    private var buildMarker: String { "UI v8.35 · +V28 AVD dual-violator" }
 
     @ViewBuilder
     private var statusCluster: some View {
