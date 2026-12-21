@@ -107,6 +107,9 @@ func run_avd_dual_violator_trigger()
 @_silgen_name("run_ave2_assert_trigger")
 func run_ave2_assert_trigger()
 
+@_silgen_name("run_ave2_config_ladder_trigger")
+func run_ave2_config_ladder_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -343,8 +346,11 @@ struct ContentView: View {
             subtitle: "Foveation-матрица против названных гейтов: validateFields enum {2,3,5} + patchSliceDataSize bounds (145441); одиночные байт-флипы у V23-якорей (0x09/0x2f/0x31/0x51), атрибуция по тегам",
             run: run_avd_dual_violator_trigger),
         Vec(title: "V29. AVE2 assert-violator",
-            subtitle: "f673 release-ассерты (iLayerNum/iLastFrameNumber/iBase-sRect): дверь AppleAVE2Driver, record idx6 in 0x30; нарушители layer/sequence/signedness по u32-слотам; оракул = kr-vocabulary divergence",
+            subtitle: "f673 release-ассерты (iLayerNum/iLastFrameNumber/iBase-sRect): дверь AppleAVE2Driver, IO_Process sel8 in 0x30 (V29b-коррекция); lifecycle-лесенка + нарушители layer/sequence/signedness; оракул = kr-vocabulary divergence",
             run: run_ave2_assert_trigger),
+        Vec(title: "V30. AVE2 Config ladder",
+            subtitle: "V29c-кодификация: cfg-store-блок Config питается из входных qword 0x28/0x30 -> варианты {MAX,2,5,{2,5}} × ProcKr-baseline после каждого; дивергенция = layer-номера cfg-кормлены",
+            run: run_ave2_config_ladder_trigger),
     ]
 
     var body: some View {
@@ -395,7 +401,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.39 · +krw desk-check fixes" }
+    private var buildMarker: String { "UI v8.40 · +V30 Config ladder" }
 
     @ViewBuilder
     private var statusCluster: some View {
