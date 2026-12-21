@@ -89,6 +89,9 @@ func run_version_audit_trigger()
 @_silgen_name("run_avd_surgical_trigger")
 func run_avd_surgical_trigger()
 
+@_silgen_name("run_decmpfs_leak_trigger")
+func run_decmpfs_leak_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -309,6 +312,9 @@ struct ContentView: View {
         Vec(title: "V23. AVD surgical carriers",
             subtitle: "Самопроверенные байт-патчи (maxref-дивергенция SPS / level 90/30 / tiles 2×1) × match+swap дескрипторы; ось A1/A2 от variant-отряда в проде",
             run: run_avd_surgical_trigger),
+        Vec(title: "V24. decmpfs leak probe",
+            subtitle: "CVE-2026-132470/112411: crafted com.apple.decmpfs xattr (2 раскладки × 4 алгоритма, zlib-stored blob) + read + kernel-VA-скан выхода; j255 kernel-side компоненты dead/identical → щуп userspace-компонента",
+            run: run_decmpfs_leak_trigger),
     ]
 
     var body: some View {
@@ -359,7 +365,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.31 · +V23 surgical carriers" }
+    private var buildMarker: String { "UI v8.32 · +V24 decmpfs leak" }
 
     @ViewBuilder
     private var statusCluster: some View {
