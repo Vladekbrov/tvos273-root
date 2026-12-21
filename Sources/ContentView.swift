@@ -98,6 +98,9 @@ func run_3d_importer_trigger()
 @_silgen_name("run_audio_file_trigger")
 func run_audio_file_trigger()
 
+@_silgen_name("run_car_probes_trigger")
+func run_car_probes_trigger()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -327,6 +330,9 @@ struct ContentView: View {
         Vec(title: "V26. apac/CAF carriers",
             subtitle: "CVE-2026-132349: crafted CAF (apac 4ch desc + junk frames ×2, lpcm-контроль) через AVAudioFile; внешний гейт apac-конвейера перед глубоким APAC metadata-тестом",
             run: run_audio_file_trigger),
+        Vec(title: "V27. CoreUI .car probes",
+            subtitle: "CVE-2026-132400/132401/132403/132511: три синтетических Assets.car (geometry-liar / rendition_length 0xFFFFFFF0 / DWAR-declared +0x8000) через динамический CoreUI CUICatalog; writer верифицирован on-device на iOS 27.2",
+            run: run_car_probes_trigger),
     ]
 
     var body: some View {
@@ -377,7 +383,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.33 · +V25/V26 3D+apac" }
+    private var buildMarker: String { "UI v8.34 · +V27 CoreUI car" }
 
     @ViewBuilder
     private var statusCluster: some View {
