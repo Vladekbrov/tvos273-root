@@ -10,11 +10,10 @@
  * tvOS may not ship siriactionsd / the VoiceShortcuts XPC / those providers at
  * all, in which case the escape cannot apply. This unit is READ-ONLY: it only
  * (a) identifies the host, (b) dlopens the frameworks hotd0g needs, (c) lstat's
- * a few paths, (d) resolves the real XPC protocol symbol, (e) does a
- * bootstrap_look_up for the mach service (existence/visibility oracle), and
- * (f) if reachable, opens the XPC connection via a runtime selector (the
- * compile-time init is __TVOS_PROHIBITED) and issues ONE control call. It forges
- * nothing and consumes no sandbox extension.
+ * a few paths, (d) resolves the real XPC protocol symbol, and (e) opens the XPC
+ * connection via a runtime selector (the compile-time init, mach APIs are
+ * __TVOS_PROHIBITED) and issues ONE control call. It forges nothing and consumes
+ * no sandbox extension.
  */
 
 #import <Foundation/Foundation.h>
@@ -25,10 +24,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <errno.h>
-#include <mach/mach.h>
 
 extern void tvos_ext_log(const char *s);
-extern kern_return_t bootstrap_look_up(mach_port_t bp, const char *name, mach_port_t *sp);
 
 static void HLOG(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt);
@@ -61,8 +58,9 @@ void run_hotd0g_probe(void) {
         "/System/Library/PrivateFrameworks/LinkServices.framework/LinkServices",
         "/System/Library/PrivateFrameworks/LinkMetadata.framework/LinkMetadata",
         "/System/Library/Frameworks/FileProvider.framework/FileProvider",
+        "/System/Library/PrivateFrameworks/FileProvider.framework/FileProvider",
     };
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         void *h = dlopen(fw[i], RTLD_NOW);
         const char *err = h ? NULL : dlerror();
         HLOG(@"[HD] dlopen %s -> %s", fw[i], h ? "ok" : (err ? err : "null"));
@@ -73,11 +71,12 @@ void run_hotd0g_probe(void) {
         "/usr/libexec/siriactionsd",
         "/System/Library/PrivateFrameworks/VoiceShortcuts.framework",
         "/System/Library/Frameworks/FileProvider.framework",
+        "/System/Library/PrivateFrameworks/FileProvider.framework",
         "/private/var/mobile/Containers/Data/Application",
         "/private/var/mobile/Media",
         "/private/var/mobile/Library",
     };
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 7; i++) {
         struct stat st; int r = lstat(pp[i], &st);
         int e = r ? errno : 0;
         HLOG(@"[HD] stat %s -> %s errno=%d uid=%d mode=%o", pp[i], r ? "NO" : "YES",
@@ -87,16 +86,6 @@ void run_hotd0g_probe(void) {
     /* ---- protocol symbol ---- */
     Protocol *real = NSProtocolFromString(@"VCVoiceShortcutManagerXPCInterface");
     HLOG(@"[HD] protocol VCVoiceShortcutManagerXPCInterface = %s", real ? "FOUND" : "absent");
-
-    /* ---- bootstrap_look_up for the mach service: existence/visibility ---- */
-    mach_port_t bp = MACH_PORT_NULL, sp = MACH_PORT_NULL;
-    kern_return_t bkr = task_get_special_port(mach_task_self(), TASK_BOOTSTRAP_PORT, &bp);
-    HLOG(@"[HD] task_get_special_port(BOOTSTRAP) kr=0x%x bp=%#x", bkr, bp);
-    mach_port_t sp1 = MACH_PORT_NULL;
-    kern_return_t lk = bootstrap_look_up(bp, "com.apple.siri.VoiceShortcuts.xpc", &sp1);
-    HLOG(@"[HD] bootstrap_look_up com.apple.siri.VoiceShortcuts.xpc kr=0x%x sp=%#x %s",
-         lk, sp1, (lk == KERN_SUCCESS) ? "PRESENT" : "ABSENT/HIDDEN");
-    if (sp1 != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), sp1);
 
     /* ---- XPC connect via runtime selector (compile-time init is TVOS_PROHIBITED) ---- */
     Class connCls = NSClassFromString(@"NSXPCConnection");
