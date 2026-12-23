@@ -113,6 +113,9 @@ func run_ave2_assert_trigger()
 @_silgen_name("run_priv_surface_recon")
 func run_priv_surface_recon()
 
+@_silgen_name("run_vnode_reclaim_oracle")
+func run_vnode_reclaim_oracle()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -270,6 +273,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V51. vnode reclaim oracle",
+            subtitle: "гонка namecache/link против реклайма vnode (churn 8 + racer 4, 45s) + silent-UAF oracle (магия файла + st_nlink): anomaly>0 = тихая UAF",
+            run: run_vnode_reclaim_oracle),
         Vec(title: "V50. PRIV-SURFACE recon",
             subtitle: "beta/dev shortcut: uid/csflags/entitlements, task_for_pid(1,52,...), host priv ports, sandbox path probes, IOKit open-sweep (kr=0 = открытая дверь)",
             run: run_priv_surface_recon),
@@ -440,7 +446,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.52 +V50 priv-surface-recon· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.54 +V51 vnode-reclaim-oracle· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
