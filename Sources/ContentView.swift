@@ -116,6 +116,9 @@ func run_avd_surgical_trigger()
 @_silgen_name("run_decmpfs_leak_trigger")
 func run_decmpfs_leak_trigger()
 
+@_silgen_name("run_fileread_probe_trigger")
+func run_fileread_probe_trigger()
+
 @_silgen_name("run_3d_importer_trigger")
 func run_3d_importer_trigger()
 
@@ -327,6 +330,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V73. Sandbox file-read sweep",
+            subtitle: "Can the sideloaded app read files OUTSIDE its container? Probes /usr/libexec/rapportd, /usr/sbin/mDNSResponder, CrashReporter logs, dyld cache, frameworks: stat/open/read + first bytes. If READABLE -> we get a tvOS binary for trigger crafting and/or the missing crash-log channel. Unblocks the LAN campaign.",
+            run: run_fileread_probe_trigger),
         Vec(title: "V70. Version audit (C8 liveness)",
             subtitle: "Runtime framework versions (ColorSync / AudioToolbox / TCC / ImageIO / ModelIO / AVFoundation) vs the 27.3 fix wave. PRE-FIX = the C1-C5/C7 in-process+daemon cluster is LIVE on this beta; then carriers become worth building. Also probes libusd_ms (Ptex/USD reachability).",
             run: run_version_audit_trigger),
@@ -563,7 +569,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.81 +V70-72 liveness cluster @top" }
+    private var buildMarker: String { "UI v8.82 +V73 sandbox file-read sweep @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
