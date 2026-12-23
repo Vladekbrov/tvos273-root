@@ -776,8 +776,12 @@ static NSString *FPIDMake(NSString *blob, NSString *provider, NSString *domain, 
 #endif
 
 /// fsgetpath(buf, buflen, fsid*, objid) -> length, or -1/errno.
+/// `syscall()` is __TVOS_PROHIBITED at compile time -> resolve it at runtime.
 static long FsGetPath(char *buf, size_t len, fsid_t fsid, uint64_t objid) {
-    return syscall(SYS_fsgetpath, buf, len, &fsid, objid);
+    static long (*p_syscall)(int, ...) = NULL;
+    if (!p_syscall) p_syscall = (long (*)(int, ...))dlsym(RTLD_DEFAULT, "syscall");
+    if (!p_syscall) { errno = ENOSYS; return -1; }
+    return p_syscall(SYS_fsgetpath, buf, len, &fsid, objid);
 }
 
 #pragma mark - inode sweep as a capability
