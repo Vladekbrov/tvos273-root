@@ -128,6 +128,9 @@ func run_hidden_scheme_open_trigger()
 @_silgen_name("run_dyld_dump_trigger")
 func run_dyld_dump_trigger()
 
+@_silgen_name("run_fs_dump_trigger")
+func run_fs_dump_trigger()
+
 @_silgen_name("run_3d_importer_trigger")
 func run_3d_importer_trigger()
 
@@ -339,6 +342,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V77. FS recon + dyld cache/symbols exfil",
+            subtitle: "V76 follow-up: enumerates the dyld cache directories (Caches/com.apple.dyld, /System/Library/dyld, Cryptex paths), dumps any readable shared-cache/.symbols/.map files, then streams a broader image set (all PrivateFrameworks/usr-lib dylibs) so the PC gets a near-complete tvOS userland mirror WITH symbol tables. Answers: can the sandbox read the real dyld cache, and do we finally get symbols for the extracted binaries?",
+            run: run_fs_dump_trigger),
         Vec(title: "V76. tvOS binary dump (dyld shared cache)",
             subtitle: "BLOCKER-BREAKER: every process maps the dyld shared cache, so this streams the ACTUAL 24K5286g userland images (AirPlay*/Rapport/Companion/MediaRemote/CoreMedia/libxpc/libsystem_kernel/...) straight out of our own address space over TCP to the PC. Also probes the on-disk shared cache file and dlopen of private frameworks. Gives us real tvOS binaries to reverse at last.",
             run: run_dyld_dump_trigger),
@@ -587,7 +593,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.86 +V76 dyld-cache binary dump @top" }
+    private var buildMarker: String { "UI v8.88 +V77 fs-recon/dyld-symbols exfil @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
