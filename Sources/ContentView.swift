@@ -125,6 +125,9 @@ func run_vnode_reclaim_race3()
 @_silgen_name("run_m2scaler_method_enum")
 func run_m2scaler_method_enum()
 
+@_silgen_name("run_m2scaler_signature_sweep")
+func run_m2scaler_signature_sweep()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -282,6 +285,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V55. M2Scaler ABI sweep",
+            subtitle: "селекторы 0..15 x (scalarCount 0..8) x (structSize 0..0x400): первая комбинация != BadArgument => сигнатура внешнего метода",
+            run: run_m2scaler_signature_sweep),
         Vec(title: "V54. M2Scaler method enum",
             subtitle: "единственная открытая дверь (V50 kr=0): перебор селекторов внешних методов AppleM2ScalerCSCDriver (scalar+struct, types 0..3); логируем callable",
             run: run_m2scaler_method_enum),
@@ -464,7 +470,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.57 +V54 M2Scaler-enum· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.58 +V55 M2Scaler-ABI· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
