@@ -194,6 +194,12 @@ func run_ave2_config_ladder_trigger()
 @_silgen_name("run_carrier_dropzone_trigger")
 func run_carrier_dropzone_trigger()
 
+@_silgen_name("run_gestalt_dump_trigger")
+func run_gestalt_dump_trigger()
+
+@_silgen_name("run_gestalt_surface_trigger")
+func run_gestalt_surface_trigger()
+
 @_silgen_name("run_cve273_battery_trigger")
 func run_cve273_battery_trigger()
 
@@ -345,6 +351,12 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V79. MobileGestalt full inventory",
+            subtitle: "Полный разбор gestalt: curated-ключи (identity + внутренние флаги) через MGCopyAnswer/MGGetBoolAnswer + парсинг системного кэша gestalt (ВСЕ ключи и значения, что есть на устройстве). Read-only. Ядро задачи «замена gestalt / включить флаги»: даёт полный список реальных ключей.",
+            run: run_gestalt_dump_trigger),
+        Vec(title: "V80. Gestalt/flag write-surface",
+            subtitle: "Проба путей записи (без деструктива — только вердикты open/errno): кэш gestalt (R/W), системные Preferences-домены, CFPreferences AnyUser/AnyHost, /AppleInternal, libnotify. Отвечает, можно ли поменять гештальт/флаги из песочницы, и что придётся взять через sandbox-escape.",
+            run: run_gestalt_surface_trigger),
         Vec(title: "V78. Sandbox filesystem read-surface map",
             subtitle: "V77 follow-up: how far does the sandbox read surface go? Stats/opens a broad list of security-relevant paths — daemon executables (rapportd, mDNSResponder, airplayd, mediaserverd, sharingd...), on-disk frameworks, LaunchDaemon plists, crash logs — and streams any readable file <=80MB over TCP. If daemon binaries are readable we get the ACTUAL AirPlay/rapportd/companiond code; if plists/crashlogs are readable we gain a new intel channel.",
             run: run_fs_probe_trigger),
@@ -599,7 +611,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.89 +V78 sandbox-fs read-surface map @top" }
+    private var buildMarker: String { "UI v8.90 +V79/V80 gestalt inventory + write-surface" }
 
     @ViewBuilder
     private var statusCluster: some View {

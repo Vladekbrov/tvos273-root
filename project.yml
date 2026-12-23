@@ -12,6 +12,7 @@ targets:
       - path: Sources/ContentView.swift
       - path: Sources/ExploitRunner.c
       - path: Sources/ExploitRunner.h
+      - path: Sources/GestaltModule.c
       - path: Sources/hotd0g.m
       - path: Sources/Hotd0gShim.m
       - path: Sources/Hotd0gShim.h
