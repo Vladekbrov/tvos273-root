@@ -26,6 +26,9 @@ func run_vmo_trigger()
 @_silgen_name("run_apfs_xfield_trigger")
 func run_apfs_xfield_trigger()
 
+@_silgen_name("run_decmpfs_trigger")
+func run_decmpfs_trigger()
+
 @_silgen_name("run_upl_trigger")
 func run_upl_trigger()
 
@@ -309,6 +312,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V64. decmpfs decode + snapshot-fault",
+            subtitle: "Structured decmpfs header ('cmpf', type 3..0x10a, size mismatch) + ResourceFork on one file, UF_COMPRESSED, forced read+mmap decode; plus clone compressed file, grow src, fault clone beyond snapshot size (132470 / vmo_snapshot)",
+            run: run_decmpfs_trigger),
         Vec(title: "V63. APFS xfield overflow (113928)",
             subtitle: "APFS jobj xfield u16 cap: large/many xattrs + huge dir name blob + many hardlinks; panic/reboot => OOB write (beta 24K5286g lacks the release >0xffff guard)",
             run: run_apfs_xfield_trigger),
@@ -518,7 +524,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.70 +V63 APFS-xfield +V64 XPC +V32 F(vnode)" }
+    private var buildMarker: String { "UI v8.71 +V64 decmpfs +V63 APFSx +V64 XPC" }
 
     @ViewBuilder
     private var statusCluster: some View {
