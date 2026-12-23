@@ -122,6 +122,9 @@ func run_vnode_reclaim_race2()
 @_silgen_name("run_vnode_reclaim_race3")
 func run_vnode_reclaim_race3()
 
+@_silgen_name("run_m2scaler_method_enum")
+func run_m2scaler_method_enum()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -279,6 +282,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V54. M2Scaler method enum",
+            subtitle: "единственная открытая дверь (V50 kr=0): перебор селекторов внешних методов AppleM2ScalerCSCDriver (scalar+struct, types 0..3); логируем callable",
+            run: run_m2scaler_method_enum),
         Vec(title: "V53. reclaim + mem pressure",
             subtitle: "V52-гонка + потоки давления (mmap 128MB/протуч/madvise FREE) => vnlru реально suspend'ит vnode под link/rename; oracle магия+nlink; panic=>hit",
             run: run_vnode_reclaim_race3),
@@ -458,7 +464,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.56 +V53 reclaim+press· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.57 +V54 M2Scaler-enum· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
