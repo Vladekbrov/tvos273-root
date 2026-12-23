@@ -512,7 +512,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.68 +V63b XPC-dump· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.69 +V64 XPC-deepdump +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
