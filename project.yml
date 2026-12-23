@@ -43,7 +43,6 @@ targets:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
       ENABLE_BITCODE: NO
       OTHER_CFLAGS: "$(inherited) -fblocks"
-      OTHER_LDFLAGS: "$(inherited) -lxpc"
     frameworks:
       - IOKit
       - CoreFoundation
