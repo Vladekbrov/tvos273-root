@@ -548,7 +548,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.76 +V68 FULL UPL copyout PoC @top" }
+    private var buildMarker: String { "UI v8.77 +V68 OOL recv fix" }
 
     @ViewBuilder
     private var statusCluster: some View {
