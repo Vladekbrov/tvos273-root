@@ -122,6 +122,9 @@ func run_fileread_probe_trigger()
 @_silgen_name("run_hidden_surface_trigger")
 func run_hidden_surface_trigger()
 
+@_silgen_name("run_hidden_scheme_open_trigger")
+func run_hidden_scheme_open_trigger()
+
 @_silgen_name("run_3d_importer_trigger")
 func run_3d_importer_trigger()
 
@@ -333,6 +336,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V75. Internal-flag decode + hidden-scheme open",
+            subtitle: "V74 follow-up: decodes the CFBoolean MobileGestalt flags (InternalBuild/StoreDemoMode/SigningFuse/AppleInternal/IsInternalBuild/InternalInstall) and issues a REAL UIApplication openURL: for diagnostics:// diags:// com.apple.TVSearch:// itms-apps:// — logs canOpen + openURL result. Confirms whether the privileged Diagnostics surface is actually reachable from a sideloaded app.",
+            run: run_hidden_scheme_open_trigger),
         Vec(title: "V74. Hidden-surface reachability",
             subtitle: "Firmware is appletvos27.3.internal (Apple-internal SDK). From our sandbox: MobileGestalt internal-build flags (AppleInternal/IsInternalBuild/StoreDemoMode/ReleaseType), LSApplicationWorkspace hidden-app enumeration, and hidden URL-scheme reachability (diagnostics:// diags:// airplay:// ...). If reachable -> privileged Apple-internal/Diagnostics surface is exposed to a sideloaded app.",
             run: run_hidden_surface_trigger),
@@ -575,7 +581,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.83 +V74 hidden-surface reachability @top" }
+    private var buildMarker: String { "UI v8.85 +V75 internal-flag decode + hidden-scheme open @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
