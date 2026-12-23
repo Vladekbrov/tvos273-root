@@ -267,8 +267,8 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
-        Vec(title: "V48. AVE2 NTL write-prim",
-            subtitle: "NumberOfTemporalLayers ladder 16462..16592 (112705: write hdr, 16464=pool[0].low FAR=0x59) + AlphaLayerID 255 — VT-путь; оракул = panic/reboot",
+        Vec(title: "V48. AVE2 NTL PoC",
+            subtitle: "CVE-2026-112705 exact PoC: hvc1 x8 groom + idx4 EncoderUsage=1 & NumberOfTemporalLayers 20066(control)/20067(trigger) → OOB write @object+0x18000; оракул = panic/reboot",
             run: run_ave2_ntl_auto),
         Vec(title: "V47. AVE2 delta auto",
             subtitle: "beta-live фиксы 27.3: iLayerID<iLayerNum (132490/132485) + CBP0 count*size (145426) + non-contiguous frame — через штатный VideoToolbox; оракул = panic/ANOMALY",
@@ -431,7 +431,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.48 +V48 AVE2-NTL-write· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.49 +V48 AVE2-NTL-PoC· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
