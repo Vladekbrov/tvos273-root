@@ -23,6 +23,9 @@ func run_vnode_crucible_trigger()
 @_silgen_name("run_vmo_trigger")
 func run_vmo_trigger()
 
+@_silgen_name("run_apfs_xfield_trigger")
+func run_apfs_xfield_trigger()
+
 @_silgen_name("run_upl_trigger")
 func run_upl_trigger()
 
@@ -306,6 +309,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V63. APFS xfield overflow (113928)",
+            subtitle: "APFS jobj xfield u16 cap: large/many xattrs + huge dir name blob + many hardlinks; panic/reboot => OOB write (beta 24K5286g lacks the release >0xffff guard)",
+            run: run_apfs_xfield_trigger),
         Vec(title: "V62. XPC message probe",
             subtitle: "подключаемся к ~29 достижимым сервисам и шлём пустой xpc-dict (таймаут 2с): DICT=открыт, ERROR=отказ; определяем рабочие каналы песочницы",
             run: run_mach_xpc_probe),
@@ -512,7 +518,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.69 +V64 XPC-deepdump +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.70 +V63 APFS-xfield +V64 XPC +V32 F(vnode)" }
 
     @ViewBuilder
     private var statusCluster: some View {
