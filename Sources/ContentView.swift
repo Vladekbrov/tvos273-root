@@ -361,7 +361,7 @@ struct ContentView: View {
             subtitle: "HTTP-доставка новых карридеров без пересборки: manifest.txt + файлы с ПК (tools/lancarry_server.py), фид по расширению (.car→CoreUI, .caf→AVAudioFile, .usdz/.dae→SceneKit); sink = поле «Сетевой лог»",
             run: run_carrier_dropzone_trigger),
         Vec(title: "V32. 27.3-delta battery",
-            subtitle: "CVE-карта advisory 27.3 (фиксы отсутствуют в бете): A) AVE2 матрица валидации (codec×пиксельформат 8/10-bit×dims×PTL level→6.2×property-легенды + non-contiguous pts + undrained-abort) 145426/132490/132485; B) Compression 132470; C) IOHIDFamily 113927; D) AMFI 132369; E) APFS 113928. Оракул: panic=write, ANOMALY=инфолик",
+            subtitle: "CVE-карта advisory 27.3 (фиксы отсутствуют в бете): A) AVE2 матрица валидации (codec×пиксельформат 8/10-bit×dims×PTL level→6.2×property-легенды + non-contiguous pts + undrained-abort) 145426/132490/132485; C) IOHIDFamily 113927; D) AMFI 132369; E) APFS 113928; B) Compression — безопасный sanity (132470 ядро→V24). Оракул: panic=write, ANOMALY=инфолик",
             run: run_cve273_battery_trigger),
     ]
 
@@ -413,7 +413,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.43 · +V32 27.3-delta battery" }
+    private var buildMarker: String { "UI v8.44 · +V32 27.3-delta (B fixed)" }
 
     @ViewBuilder
     private var statusCluster: some View {
