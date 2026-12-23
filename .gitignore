@@ -12,3 +12,6 @@ xcuserdata/
 # python
 __pycache__/
 *.pyc
+
+# downloaded GHA artifacts (per-session)\ndl*
+
