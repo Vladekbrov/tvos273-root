@@ -62,6 +62,9 @@ func run_vnode_rmdir_window_trigger()
 @_silgen_name("run_vnode_soak_trigger")
 func run_vnode_soak_trigger()
 
+@_silgen_name("run_vnode_suspend_saturation_trigger")
+func run_vnode_suspend_saturation_trigger()
+
 @_silgen_name("run_m2s_probe_trigger")
 func run_m2s_probe_trigger()
 
@@ -361,8 +364,11 @@ struct ContentView: View {
             subtitle: "HTTP-доставка новых карридеров без пересборки: manifest.txt + файлы с ПК (tools/lancarry_server.py), фид по расширению (.car→CoreUI, .caf→AVAudioFile, .usdz/.dae→SceneKit); sink = поле «Сетевой лог»",
             run: run_carrier_dropzone_trigger),
         Vec(title: "V32. 27.3-delta battery",
-            subtitle: "CVE-карта advisory 27.3 (фиксы отсутствуют в бете): A) AVE2 матрица валидации (codec×пиксельформат 8/10-bit×dims×PTL level→6.2×property-легенды + non-contiguous pts + undrained-abort) 145426/132490/132485; C) IOHIDFamily 113927; D) AMFI 132369; E) APFS 113928; B) Compression — безопасный sanity (132470 ядро→V24). Оракул: panic=write, ANOMALY=инфолик",
+            subtitle: "CVE-карта advisory 27.3 (фиксы отсутствуют в бете): A) AVE2 матрица валидации (codec×пиксельформат 8/10-bit×dims×PTL level→6.2×property-легенды + non-contiguous pts + undrained-abort) 145426/132490/132485; C) IOHIDFamily 113927; D) AMFI 132369; E) APFS 113928; B) Compression — безопасный sanity (132470 ядро→V24); F) vnode suspend-window race (132409 family). Оракул: panic=write/UAF, ANOMALY=инфолик",
             run: run_cve273_battery_trigger),
+        Vec(title: "V33. vnode suspend saturation",
+            subtitle: "усиленная V14 (ортогонально батарее): 4 жертвы (2048×._NNNNN+keep), 32 гонщика с изолированными ролями rename / RENAME_SWAP / mixed / vnode-reclaim над suspended-каталогом, 240 c. CVE-2026-132409 family (vnode link-lock без VL_SUSPENDED-гейта). Оракул: panic=UAF, LEAKED SUSPEND / PROBE TIMEOUT=дыра",
+            run: run_vnode_suspend_saturation_trigger),
     ]
 
     var body: some View {
@@ -413,7 +419,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.45 · +V32 27.3-delta (B,D fixed)" }
+    private var buildMarker: String { "UI v8.46 · +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
