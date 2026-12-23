@@ -41,6 +41,9 @@ func run_vmo_mementry_race()
 @_silgen_name("run_upl_full_poc")
 func run_upl_full_poc()
 
+@_silgen_name("run_hotd0g_probe")
+func run_hotd0g_probe()
+
 @_silgen_name("run_upl_trigger")
 func run_upl_trigger()
 
@@ -324,6 +327,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V69. hotd0g sandbox-escape probe",
+            subtitle: "PUBLIC 0-day (lostfnm/hotd0g, GPL-3.0), unfixed on 27.3: chains siriactionsd resolveBookmarkData (missing allowFileBookmarksAccess) + FileProvider traversal -> read/write /var/mobile/{Containers,Media,Library}. This build is the READ-ONLY applicability probe: identity + dlopen VoiceShortcuts/FileProvider + lstat paths + real XPC protocol symbol + one control call getVoiceShortcuts. NO REPLY => siriactionsd absent on tvOS => escape N/A",
+            run: run_hotd0g_probe),
         Vec(title: "V68. FULL UPL copyout PoC",
             subtitle: "EXTRA_02_UPL_UAF_PATH §4 shape: A mach_vm_read_overwrite + B Mach IPC OOL mach_msg (the phase V16 skipped) + C vm_copy, all racing vm_deallocate/mach_vm_deallocate churn; pattern 0x4141414141414141 + verifier. Exact kr logged for every primitive (reachability). Oracle: panic naming vm_upl* / reboot => positive; anom>0 = stale write",
             run: run_upl_full_poc),
@@ -548,7 +554,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.78 +V68 OOL recv timeout" }
+    private var buildMarker: String { "UI v8.79 +V69 hotd0g probe @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
