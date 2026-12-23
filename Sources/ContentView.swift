@@ -128,6 +128,9 @@ func run_m2scaler_method_enum()
 @_silgen_name("run_m2scaler_signature_sweep")
 func run_m2scaler_signature_sweep()
 
+@_silgen_name("run_m2scaler_fine_sweep")
+func run_m2scaler_fine_sweep()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -285,6 +288,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V56. M2Scaler fine sweep",
+            subtitle: "isz шагом 8 от 0 до 0x1000 при ic 0..3: первая комбинация != BadArgument => сигнатура внешнего метода (классический IOExternalMethodDispatch сверяет точный размер)",
+            run: run_m2scaler_fine_sweep),
         Vec(title: "V55. M2Scaler ABI sweep",
             subtitle: "селекторы 0..15 x (scalarCount 0..8) x (structSize 0..0x400): первая комбинация != BadArgument => сигнатура внешнего метода",
             run: run_m2scaler_signature_sweep),
@@ -470,7 +476,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.58 +V55 M2Scaler-ABI· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.59 +V56 M2Scaler-fine· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
