@@ -35,6 +35,9 @@ func run_vnode_link_race()
 @_silgen_name("run_spec_revoke_race")
 func run_spec_revoke_race()
 
+@_silgen_name("run_vmo_mementry_race")
+func run_vmo_mementry_race()
+
 @_silgen_name("run_upl_trigger")
 func run_upl_trigger()
 
@@ -318,6 +321,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V67. vm_object mementry race",
+            subtitle: "TARGETED: static caller-walk shows beta vm_object.c @0xa07909c is reached from vm_object_deallocate <- mach_make_memory_entry_64 (app-callable mach trap). Drives memory-entry create/destroy racing region munmap (8 threads, 20 s). Oracle: PANIC/REBOOT => hit; counters => reachability",
+            run: run_vmo_mementry_race),
         Vec(title: "V47. AVE2 delta auto",
             subtitle: "beta-live фиксы 27.3: iLayerID<iLayerNum (132490/132485) + CBP0 count*size (145426) + non-contiguous frame — через штатный VideoToolbox; оракул = panic/ANOMALY",
             run: run_ave2_delta_auto),
@@ -536,7 +542,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.74 +V47 AVE2 iLayerID @top" }
+    private var buildMarker: String { "UI v8.75 +V67 vm_object mementry race @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
