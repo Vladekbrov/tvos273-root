@@ -134,6 +134,9 @@ func run_m2scaler_fine_sweep()
 @_silgen_name("run_m2scaler_abi4_sweep")
 func run_m2scaler_abi4_sweep()
 
+@_silgen_name("run_m2scaler_content_probe")
+func run_m2scaler_content_probe()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -291,6 +294,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V58. M2Scaler content probe",
+            subtitle: "меняем 8-байтовые лейны struct внешних методов (sel1/7/8/9/10) экстремумами, ловим смену kr => какие поля метод реально использует; sel10(kr=0) главный кандидат",
+            run: run_m2scaler_content_probe),
         Vec(title: "V57. M2Scaler 4-D ABI",
             subtitle: "полный свип 4 полей диспетчера (scalarIn x scalarOut x structIn x structOut): точная сигнатура каждого селектора внешнего метода",
             run: run_m2scaler_abi4_sweep),
@@ -482,7 +488,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.60 +V57 M2Scaler-ABI4· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.61 +V58 M2Scaler-content· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
