@@ -243,6 +243,7 @@ final class AppState: ObservableObject {
     @Published var logs: [LogEntry] = []
     @Published var phase: Phase = .idle
     @Published var autoscroll: Bool = true
+    var gestaltAutoran: Bool = false
 
     private let maxLogs = 1000
 
@@ -583,6 +584,18 @@ struct ContentView: View {
         }
         .onAppear {
             tvos_log_set_sink(logSink)
+            // Auto-run the READ-ONLY MobileGestalt inventory once per launch.
+            // Remote-input focus on a sideloaded tvOS app is unreliable, so we
+            // drive V79/V80 automatically; results stream over the UDP sink.
+            if !app.gestaltAutoran {
+                app.gestaltAutoran = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                    app.start("V79. MobileGestalt full inventory", run_gestalt_dump_trigger)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8.0) {
+                    app.start("V80. Gestalt/flag write-surface", run_gestalt_surface_trigger)
+                }
+            }
         }
         .onChange(of: logSink) { _ in
             tvos_log_set_sink(logSink)
