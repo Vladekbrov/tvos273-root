@@ -140,6 +140,9 @@ func run_m2scaler_content_probe()
 @_silgen_name("run_m2scaler_opcode_sweep")
 func run_m2scaler_opcode_sweep()
 
+@_silgen_name("run_mach_service_recon")
+func run_mach_service_recon()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -297,6 +300,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V60. Mach service recon",
+            subtitle: "bootstrap_look_up по ~90 daemon'ам (tvOS/AirPlay/media) + census портов задачи: ищем достижимый сервис как новую attack-surface",
+            run: run_mach_service_recon),
         Vec(title: "V59. M2Scaler opcode sweep",
             subtitle: "sel10 opcode enum 0..15 + лейны 1/2 принятых op; границы sel7(handle)/sel9; ищем валидный opcode с полем размера",
             run: run_m2scaler_opcode_sweep),
@@ -494,7 +500,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.62 +V59 M2Scaler-opcode· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.63 +V60 Mach-recon· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
