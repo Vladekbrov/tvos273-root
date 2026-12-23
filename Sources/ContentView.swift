@@ -146,6 +146,9 @@ func run_mach_service_recon()
 @_silgen_name("run_mach_extended_recon")
 func run_mach_extended_recon()
 
+@_silgen_name("run_mach_xpc_probe")
+func run_mach_xpc_probe()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -303,6 +306,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V62. XPC message probe",
+            subtitle: "подключаемся к ~29 достижимым сервисам и шлём пустой xpc-dict (таймаут 2с): DICT=открыт, ERROR=отказ; определяем рабочие каналы песочницы",
+            run: run_mach_xpc_probe),
         Vec(title: "V61. Mach extended recon",
             subtitle: "добиваем карту достижимых Mach-сервисов (~140 имён, tvOS-специфика); логируем только FOUND",
             run: run_mach_extended_recon),
@@ -506,7 +512,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.64 +V61 Mach-ext· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.65 +V62 XPC-probe· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
