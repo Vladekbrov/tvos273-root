@@ -29,6 +29,9 @@ func run_apfs_xfield_trigger()
 @_silgen_name("run_decmpfs_trigger")
 func run_decmpfs_trigger()
 
+@_silgen_name("run_vnode_link_race")
+func run_vnode_link_race()
+
 @_silgen_name("run_upl_trigger")
 func run_upl_trigger()
 
@@ -312,6 +315,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V65. vnode_link_lock suspend-race (132409)",
+            subtitle: "Race link/rename/unlink/lstat on a hot vnode against vnode teardown (mass create+unlink, open/close churn). beta vfs_subr.c:vnode_link_lock lacks the release 'vnode_link_lock_suspended' (vp+0x58) wait + PAC owner store (vp+0x68). PANIC/REBOOT => race hit; no-panic => silent UAF (oracle cannot confirm)",
+            run: run_vnode_link_race),
         Vec(title: "V64. decmpfs decode + snapshot-fault",
             subtitle: "Structured decmpfs header ('cmpf', type 3..0x10a, size mismatch) + ResourceFork on one file, UF_COMPRESSED, forced read+mmap decode; plus clone compressed file, grow src, fault clone beyond snapshot size (132470 / vmo_snapshot)",
             run: run_decmpfs_trigger),
@@ -524,7 +530,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.71 +V64 decmpfs +V63 APFSx +V64 XPC" }
+    private var buildMarker: String { "UI v8.72 +V65 vnode_link_lock race +V64 decmpfs" }
 
     @ViewBuilder
     private var statusCluster: some View {
