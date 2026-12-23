@@ -110,6 +110,9 @@ func run_avd_dual_violator_trigger()
 @_silgen_name("run_ave2_assert_trigger")
 func run_ave2_assert_trigger()
 
+@_silgen_name("run_priv_surface_recon")
+func run_priv_surface_recon()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -267,6 +270,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V50. PRIV-SURFACE recon",
+            subtitle: "beta/dev shortcut: uid/csflags/entitlements, task_for_pid(1,52,...), host priv ports, sandbox path probes, IOKit open-sweep (kr=0 = открытая дверь)",
+            run: run_priv_surface_recon),
         Vec(title: "V29d. AVE2 direct door FIXED",
             subtitle: "прямой IOConnect к AppleAVE2Driver в обход VT-гейта: resolve IOKit + step-логи + recon sel0..8 + lifecycle(IO_Open/Prepare/Start) + IO_Process sel8 foveation; оракул = kr-дивергенция/panic",
             run: run_ave2_assert_trigger),
@@ -434,7 +440,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.51 +V29d AVE2-direct-fixed· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.52 +V50 priv-surface-recon· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
