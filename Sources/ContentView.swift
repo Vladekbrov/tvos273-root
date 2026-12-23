@@ -267,6 +267,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V29d. AVE2 direct door FIXED",
+            subtitle: "прямой IOConnect к AppleAVE2Driver в обход VT-гейта: resolve IOKit + step-логи + recon sel0..8 + lifecycle(IO_Open/Prepare/Start) + IO_Process sel8 foveation; оракул = kr-дивергенция/panic",
+            run: run_ave2_assert_trigger),
         Vec(title: "V48. AVE2 NTL PoC",
             subtitle: "CVE-2026-112705 exact PoC: hvc1 x8 groom + idx4 EncoderUsage=1 & NumberOfTemporalLayers 20066(control)/20067(trigger) → OOB write @object+0x18000; оракул = panic/reboot",
             run: run_ave2_ntl_auto),
@@ -431,7 +434,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.50 +V48 AVE2-NTL-PoC+dict· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.51 +V29d AVE2-direct-fixed· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
