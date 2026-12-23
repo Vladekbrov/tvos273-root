@@ -119,6 +119,9 @@ func run_decmpfs_leak_trigger()
 @_silgen_name("run_fileread_probe_trigger")
 func run_fileread_probe_trigger()
 
+@_silgen_name("run_hidden_surface_trigger")
+func run_hidden_surface_trigger()
+
 @_silgen_name("run_3d_importer_trigger")
 func run_3d_importer_trigger()
 
@@ -330,6 +333,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V74. Hidden-surface reachability",
+            subtitle: "Firmware is appletvos27.3.internal (Apple-internal SDK). From our sandbox: MobileGestalt internal-build flags (AppleInternal/IsInternalBuild/StoreDemoMode/ReleaseType), LSApplicationWorkspace hidden-app enumeration, and hidden URL-scheme reachability (diagnostics:// diags:// airplay:// ...). If reachable -> privileged Apple-internal/Diagnostics surface is exposed to a sideloaded app.",
+            run: run_hidden_surface_trigger),
         Vec(title: "V73. Sandbox file-read sweep",
             subtitle: "Can the sideloaded app read files OUTSIDE its container? Probes /usr/libexec/rapportd, /usr/sbin/mDNSResponder, CrashReporter logs, dyld cache, frameworks: stat/open/read + first bytes. If READABLE -> we get a tvOS binary for trigger crafting and/or the missing crash-log channel. Unblocks the LAN campaign.",
             run: run_fileread_probe_trigger),
@@ -569,7 +575,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.82 +V73 sandbox file-read sweep @top" }
+    private var buildMarker: String { "UI v8.83 +V74 hidden-surface reachability @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
