@@ -131,6 +131,9 @@ func run_dyld_dump_trigger()
 @_silgen_name("run_fs_dump_trigger")
 func run_fs_dump_trigger()
 
+@_silgen_name("run_fs_probe_trigger")
+func run_fs_probe_trigger()
+
 @_silgen_name("run_3d_importer_trigger")
 func run_3d_importer_trigger()
 
@@ -342,6 +345,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V78. Sandbox filesystem read-surface map",
+            subtitle: "V77 follow-up: how far does the sandbox read surface go? Stats/opens a broad list of security-relevant paths — daemon executables (rapportd, mDNSResponder, airplayd, mediaserverd, sharingd...), on-disk frameworks, LaunchDaemon plists, crash logs — and streams any readable file <=80MB over TCP. If daemon binaries are readable we get the ACTUAL AirPlay/rapportd/companiond code; if plists/crashlogs are readable we gain a new intel channel.",
+            run: run_fs_probe_trigger),
         Vec(title: "V77. FS recon + dyld cache/symbols exfil",
             subtitle: "V76 follow-up: enumerates the dyld cache directories (Caches/com.apple.dyld, /System/Library/dyld, Cryptex paths), dumps any readable shared-cache/.symbols/.map files, then streams a broader image set (all PrivateFrameworks/usr-lib dylibs) so the PC gets a near-complete tvOS userland mirror WITH symbol tables. Answers: can the sandbox read the real dyld cache, and do we finally get symbols for the extracted binaries?",
             run: run_fs_dump_trigger),
@@ -593,7 +599,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.88 +V77 fs-recon/dyld-symbols exfil @top" }
+    private var buildMarker: String { "UI v8.89 +V78 sandbox-fs read-surface map @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
