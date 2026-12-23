@@ -122,6 +122,9 @@ func run_cve273_battery_trigger()
 @_silgen_name("run_ave2_delta_auto")
 func run_ave2_delta_auto()
 
+@_silgen_name("run_ave2_ntl_auto")
+func run_ave2_ntl_auto()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -264,6 +267,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V48. AVE2 NTL write-prim",
+            subtitle: "NumberOfTemporalLayers ladder 16462..16592 (112705: write hdr, 16464=pool[0].low FAR=0x59) + AlphaLayerID 255 — VT-путь; оракул = panic/reboot",
+            run: run_ave2_ntl_auto),
         Vec(title: "V47. AVE2 delta auto",
             subtitle: "beta-live фиксы 27.3: iLayerID<iLayerNum (132490/132485) + CBP0 count*size (145426) + non-contiguous frame — через штатный VideoToolbox; оракул = panic/ANOMALY",
             run: run_ave2_delta_auto),
@@ -425,7 +431,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.47 +V47 AVE2-delta-auto· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.48 +V48 AVE2-NTL-write· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
