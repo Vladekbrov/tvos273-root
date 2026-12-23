@@ -318,6 +318,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V47. AVE2 delta auto",
+            subtitle: "beta-live фиксы 27.3: iLayerID<iLayerNum (132490/132485) + CBP0 count*size (145426) + non-contiguous frame — через штатный VideoToolbox; оракул = panic/ANOMALY",
+            run: run_ave2_delta_auto),
         Vec(title: "V66. spec_vnops revoke-wait race",
             subtitle: "Release spec_vnops.c adds atomic bit-clear (ldclr) + conditional wakeup in the special-vnode revoke path; beta only zeroes fields. Drive via pty (/dev/ptmx master+slave): revoke()/close/reopen + read/write churn. PANIC/REBOOT => hit; errno log shows sandbox reachability",
             run: run_spec_revoke_race),
@@ -375,9 +378,6 @@ struct ContentView: View {
         Vec(title: "V48. AVE2 NTL PoC",
             subtitle: "CVE-2026-112705 exact PoC: hvc1 x8 groom + idx4 EncoderUsage=1 & NumberOfTemporalLayers 20066(control)/20067(trigger) → OOB write @object+0x18000; оракул = panic/reboot",
             run: run_ave2_ntl_auto),
-        Vec(title: "V47. AVE2 delta auto",
-            subtitle: "beta-live фиксы 27.3: iLayerID<iLayerNum (132490/132485) + CBP0 count*size (145426) + non-contiguous frame — через штатный VideoToolbox; оракул = panic/ANOMALY",
-            run: run_ave2_delta_auto),
         Vec(title: "V1c. Same-Name Crucible",
             subtitle: "CVE-2026-132409: ВЕСЬ контент на одном имени X — link/rename + unlink-лоб + holder + closer + suspender · ~90 c",
             run: run_vnode_crucible_trigger),
@@ -536,7 +536,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.73 +V66 spec-revoke race +V65 vnode race" }
+    private var buildMarker: String { "UI v8.74 +V47 AVE2 iLayerID @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
