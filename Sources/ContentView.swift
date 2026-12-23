@@ -125,6 +125,9 @@ func run_hidden_surface_trigger()
 @_silgen_name("run_hidden_scheme_open_trigger")
 func run_hidden_scheme_open_trigger()
 
+@_silgen_name("run_dyld_dump_trigger")
+func run_dyld_dump_trigger()
+
 @_silgen_name("run_3d_importer_trigger")
 func run_3d_importer_trigger()
 
@@ -336,6 +339,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V76. tvOS binary dump (dyld shared cache)",
+            subtitle: "BLOCKER-BREAKER: every process maps the dyld shared cache, so this streams the ACTUAL 24K5286g userland images (AirPlay*/Rapport/Companion/MediaRemote/CoreMedia/libxpc/libsystem_kernel/...) straight out of our own address space over TCP to the PC. Also probes the on-disk shared cache file and dlopen of private frameworks. Gives us real tvOS binaries to reverse at last.",
+            run: run_dyld_dump_trigger),
         Vec(title: "V75. Internal-flag decode + hidden-scheme open",
             subtitle: "V74 follow-up: decodes the CFBoolean MobileGestalt flags (InternalBuild/StoreDemoMode/SigningFuse/AppleInternal/IsInternalBuild/InternalInstall) and issues a REAL UIApplication openURL: for diagnostics:// diags:// com.apple.TVSearch:// itms-apps:// — logs canOpen + openURL result. Confirms whether the privileged Diagnostics surface is actually reachable from a sideloaded app.",
             run: run_hidden_scheme_open_trigger),
@@ -581,7 +587,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.85 +V75 internal-flag decode + hidden-scheme open @top" }
+    private var buildMarker: String { "UI v8.86 +V76 dyld-cache binary dump @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
