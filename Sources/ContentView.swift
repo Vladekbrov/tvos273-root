@@ -119,6 +119,9 @@ func run_carrier_dropzone_trigger()
 @_silgen_name("run_cve273_battery_trigger")
 func run_cve273_battery_trigger()
 
+@_silgen_name("run_ave2_delta_auto")
+func run_ave2_delta_auto()
+
 @_silgen_name("tvos_request_stop")
 func tvos_request_stop()
 
@@ -261,6 +264,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V47. AVE2 delta auto",
+            subtitle: "beta-live фиксы 27.3: iLayerID<iLayerNum (132490/132485) + CBP0 count*size (145426) + non-contiguous frame — через штатный VideoToolbox; оракул = panic/ANOMALY",
+            run: run_ave2_delta_auto),
         Vec(title: "V1c. Same-Name Crucible",
             subtitle: "CVE-2026-132409: ВЕСЬ контент на одном имени X — link/rename + unlink-лоб + holder + closer + suspender · ~90 c",
             run: run_vnode_crucible_trigger),
@@ -419,7 +425,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.46 · +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.47 +V47 AVE2-delta-auto· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
