@@ -589,11 +589,11 @@ struct ContentView: View {
             // drive V79/V80 automatically; results stream over the UDP sink.
             if !app.gestaltAutoran {
                 app.gestaltAutoran = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                    app.start("V79. MobileGestalt full inventory", run_gestalt_dump_trigger)
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 8.0) {
-                    app.start("V80. Gestalt/flag write-surface", run_gestalt_surface_trigger)
+                // Run IMMEDIATELY on a background thread: the sideloaded app is
+                // backgrounded ~3 s after launch, so deferred timers never fire.
+                DispatchQueue.global(qos: .userInitiated).async {
+                    run_gestalt_dump_trigger()
+                    run_gestalt_surface_trigger()
                 }
             }
         }
@@ -624,7 +624,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.90 +V79/V80 gestalt inventory + write-surface" }
+    private var buildMarker: String { "UI v8.92 +V79/V80 autorun-on-appear (no timer)" }
 
     @ViewBuilder
     private var statusCluster: some View {
