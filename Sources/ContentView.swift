@@ -38,6 +38,9 @@ func run_spec_revoke_race()
 @_silgen_name("run_vmo_mementry_race")
 func run_vmo_mementry_race()
 
+@_silgen_name("run_upl_full_poc")
+func run_upl_full_poc()
+
 @_silgen_name("run_upl_trigger")
 func run_upl_trigger()
 
@@ -321,6 +324,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V68. FULL UPL copyout PoC",
+            subtitle: "EXTRA_02_UPL_UAF_PATH §4 shape: A mach_vm_read_overwrite + B Mach IPC OOL mach_msg (the phase V16 skipped) + C vm_copy, all racing vm_deallocate/mach_vm_deallocate churn; pattern 0x4141414141414141 + verifier. Exact kr logged for every primitive (reachability). Oracle: panic naming vm_upl* / reboot => positive; anom>0 = stale write",
+            run: run_upl_full_poc),
         Vec(title: "V67. vm_object mementry race",
             subtitle: "TARGETED: static caller-walk shows beta vm_object.c @0xa07909c is reached from vm_object_deallocate <- mach_make_memory_entry_64 (app-callable mach trap). Drives memory-entry create/destroy racing region munmap (8 threads, 20 s). Oracle: PANIC/REBOOT => hit; counters => reachability",
             run: run_vmo_mementry_race),
@@ -542,7 +548,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.75 +V67 vm_object mementry race @top" }
+    private var buildMarker: String { "UI v8.76 +V68 FULL UPL copyout PoC @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
