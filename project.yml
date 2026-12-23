@@ -13,6 +13,8 @@ targets:
       - path: Sources/ExploitRunner.c
       - path: Sources/ExploitRunner.h
       - path: Sources/hotd0g.m
+      - path: Sources/Hotd0gShim.m
+      - path: Sources/Hotd0gShim.h
       # engine (krw/root stage + triggers). main.c НЕ включается: он даёт
       # свою main() и конфликтует с SwiftUI @main - это CLI-харнесс.
       - path: krw.c

