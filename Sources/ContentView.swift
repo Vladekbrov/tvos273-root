@@ -32,6 +32,9 @@ func run_decmpfs_trigger()
 @_silgen_name("run_vnode_link_race")
 func run_vnode_link_race()
 
+@_silgen_name("run_spec_revoke_race")
+func run_spec_revoke_race()
+
 @_silgen_name("run_upl_trigger")
 func run_upl_trigger()
 
@@ -315,6 +318,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V66. spec_vnops revoke-wait race",
+            subtitle: "Release spec_vnops.c adds atomic bit-clear (ldclr) + conditional wakeup in the special-vnode revoke path; beta only zeroes fields. Drive via pty (/dev/ptmx master+slave): revoke()/close/reopen + read/write churn. PANIC/REBOOT => hit; errno log shows sandbox reachability",
+            run: run_spec_revoke_race),
         Vec(title: "V65. vnode_link_lock suspend-race (132409)",
             subtitle: "Race link/rename/unlink/lstat on a hot vnode against vnode teardown (mass create+unlink, open/close churn). beta vfs_subr.c:vnode_link_lock lacks the release 'vnode_link_lock_suspended' (vp+0x58) wait + PAC owner store (vp+0x68). PANIC/REBOOT => race hit; no-panic => silent UAF (oracle cannot confirm)",
             run: run_vnode_link_race),
@@ -530,7 +536,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.72 +V65 vnode_link_lock race +V64 decmpfs" }
+    private var buildMarker: String { "UI v8.73 +V66 spec-revoke race +V65 vnode race" }
 
     @ViewBuilder
     private var statusCluster: some View {
