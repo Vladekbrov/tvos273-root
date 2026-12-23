@@ -116,6 +116,9 @@ func run_priv_surface_recon()
 @_silgen_name("run_vnode_reclaim_oracle")
 func run_vnode_reclaim_oracle()
 
+@_silgen_name("run_vnode_reclaim_race2")
+func run_vnode_reclaim_race2()
+
 @_silgen_name("run_ave2_config_ladder_trigger")
 func run_ave2_config_ladder_trigger()
 
@@ -273,6 +276,9 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V52. vnode reclaim race2",
+            subtitle: "rotating H: create+link+unlink(H) делает vnode реклеймабельным, параллельные link/rename резолвят его; churn давит vnode-кэш; oracle = магия+nlink; panic=>hit",
+            run: run_vnode_reclaim_race2),
         Vec(title: "V51. vnode reclaim oracle",
             subtitle: "гонка namecache/link против реклайма vnode (churn 8 + racer 4, 45s) + silent-UAF oracle (магия файла + st_nlink): anomaly>0 = тихая UAF",
             run: run_vnode_reclaim_oracle),
@@ -446,7 +452,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.54 +V51 vnode-reclaim-oracle· +V32 F(vnode) +V33" }
+    private var buildMarker: String { "UI v8.55 +V52 vnode-reclaim-race2· +V32 F(vnode) +V33" }
 
     @ViewBuilder
     private var statusCluster: some View {
