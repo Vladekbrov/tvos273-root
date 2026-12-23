@@ -327,6 +327,15 @@ struct ContentView: View {
     }
 
     private let vectors: [Vec] = [
+        Vec(title: "V70. Version audit (C8 liveness)",
+            subtitle: "Runtime framework versions (ColorSync / AudioToolbox / TCC / ImageIO / ModelIO / AVFoundation) vs the 27.3 fix wave. PRE-FIX = the C1-C5/C7 in-process+daemon cluster is LIVE on this beta; then carriers become worth building. Also probes libusd_ms (Ptex/USD reachability).",
+            run: run_version_audit_trigger),
+        Vec(title: "V71. decmpfs leak probe (132470)",
+            subtitle: "CVE-2026-132470/112411: crafted com.apple.decmpfs xattr (2 layouts x 4 algo ids, hand-built zlib-STORED blob + adler32) + read-back + kernel-VA qword scan. If beta decompressor is pre-fix, the read leaks kernel heap bytes = KASLR/heap pointers (chain-fuel leak).",
+            run: run_decmpfs_leak_trigger),
+        Vec(title: "V72. AudioQueue capacity probe (132350)",
+            subtitle: "CVE-2026-132350: public AudioQueue API, client-supplied size > server capacity. Server OOB read => daemon/kernel leak. Reports status/health differences; server-side crash => memory-safety signal.",
+            run: run_audioqueue_probe_trigger),
         Vec(title: "V69. hotd0g sandbox escape",
             subtitle: "PUBLIC 0-day (lostfnm/hotd0g, GPL-3.0), unfixed on 27.3: siriactionsd resolveBookmarkData (missing allowFileBookmarksAccess) returns an FPSandboxingURLWrapper + sandbox token for a caller bookmark -> read/write /var/mobile/{Containers,Media,Library}. Probe confirmed VoiceShortcuts.framework + real protocol + daemon reply on tvOS. Now drives hd_connect + hd_grant on denied paths; watch false->true access flip",
             run: run_hotd0g_escape),
@@ -554,7 +563,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.80 +V69 hotd0g escape (full shim) @top" }
+    private var buildMarker: String { "UI v8.81 +V70-72 liveness cluster @top" }
 
     @ViewBuilder
     private var statusCluster: some View {
