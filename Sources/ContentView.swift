@@ -200,6 +200,9 @@ func run_gestalt_dump_trigger()
 @_silgen_name("run_gestalt_surface_trigger")
 func run_gestalt_surface_trigger()
 
+@_silgen_name("run_gestalt_interpose_trigger")
+func run_gestalt_interpose_trigger()
+
 @_silgen_name("run_gestalt_set_sink")
 func run_gestalt_set_sink(_ spec: UnsafePointer<CChar>)
 
