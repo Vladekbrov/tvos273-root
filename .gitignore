@@ -1,4 +1,4 @@
-# Xcode / xcodegen artifacts
+﻿# Xcode / xcodegen artifacts
 appleTvRoot.xcodeproj/
 build/
 DerivedData/
@@ -13,5 +13,6 @@ xcuserdata/
 __pycache__/
 *.pyc
 
-# downloaded GHA artifacts (per-session)\ndl*
+# downloaded GHA artifacts (per-session)
+dl*/
 
