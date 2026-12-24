@@ -40,12 +40,17 @@ static struct sockaddr_in g_gs_dst;
 static int               g_gs_sink_tried = 0;
 static FILE             *g_gs_file = NULL;
 
+static void gs_beacon(const char *tag);
+
 static void gs_sink_init(void) {
+    gs_beacon("[V94] sink_init-enter");
     if (g_gs_sink_tried) return;
     g_gs_sink_tried = 1;
     /* pull the same value the UI writes into AppStorage("logSink") */
     CFStringRef dom = CFSTR("com.vladek.appleTvRoot");
+    gs_beacon("[V94] sink_init-before-cfprefs");
     CFStringRef v = (CFStringRef)CFPreferencesCopyAppValue(CFSTR("logSink"), dom);
+    gs_beacon("[V94] sink_init-after-cfprefs");
     char spec[128] = {0};
     if (v && CFGetTypeID(v) == CFStringGetTypeID())
         CFStringGetCString(v, spec, sizeof(spec), kCFStringEncodingUTF8);
@@ -67,18 +72,36 @@ static void gs_sink_init(void) {
     g_gs_fd = fd;
 }
 
+/* Debug-only broadcast that does NOT touch CF or the shared log bridge:
+ * a bare socket send, hardcoded to the analysis PC. Used to localize a crash
+ * inside the C module without depending on any of the code under test. */
+static void gs_beacon(const char *tag) {
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) return;
+    struct sockaddr_in d; memset(&d, 0, sizeof(d));
+    d.sin_family = AF_INET;
+    d.sin_port = htons(5140);
+    if (inet_pton(AF_INET, "192.168.1.125", &d.sin_addr) == 1)
+        (void)sendto(fd, tag, strlen(tag), 0, (struct sockaddr *)&d, sizeof(d));
+    close(fd);
+}
+
 static void gs_file_init(void) {
+    gs_beacon("[V94] file_init-enter");
     if (g_gs_file) return;
     char tmp[512];
-    if (confstr(_CS_DARWIN_USER_TEMP_DIR, tmp, sizeof(tmp)) <= 0 || !tmp[0]) return;
+    if (confstr(_CS_DARWIN_USER_TEMP_DIR, tmp, sizeof(tmp)) <= 0 || !tmp[0]) { gs_beacon("[V94] file_init-confstr-fail"); return; }
+    gs_beacon("[V94] file_init-confstr-ok");
     char dir[600], path[640];
     snprintf(dir, sizeof(dir), "%stv.osroot", tmp);
     mkdir(dir, 0777);
     snprintf(path, sizeof(path), "%sgestalt.log", dir);
     g_gs_file = fopen(path, "w");
+    gs_beacon("[V94] file_init-done");
 }
 
 static void glog(const char *fmt, ...) {
+    gs_beacon("[V94] glog-entry");
     va_list ap; va_start(ap, fmt);
     char buf[1600];
     vsnprintf(buf, sizeof(buf), fmt, ap);
@@ -260,9 +283,13 @@ static void gs_dump_cache_file(const char *path) {
 }
 
 void run_gestalt_dump_trigger(void) {
+    gs_beacon("[V94] dump-A enter");
     glog("[V32] MobileGestalt inventory START");
+    gs_beacon("[V94] dump-B after-glog1");
     glog("[V32] uid=%d euid=%d", getuid(), geteuid());
-    if (!mg_load()) { glog("[V32] libMobileGestalt unavailable"); return; }
+    gs_beacon("[V94] dump-C after-glog2");
+    if (!mg_load()) { glog("[V32] libMobileGestalt unavailable"); gs_beacon("[V94] dump-D mgl-fail"); return; }
+    gs_beacon("[V94] dump-E mgl-ok");
 
     glog("[V32] --- curated answers ---");
     for (int i = 0; k_curated[i]; i++) {

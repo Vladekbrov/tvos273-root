@@ -629,7 +629,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.93 +V79/V80 autorun-sync + provenance beacons" }
+    private var buildMarker: String { "UI v8.94 +V79/V80 with V94 crash beacons" }
 
     @ViewBuilder
     private var statusCluster: some View {
