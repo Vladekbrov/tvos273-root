@@ -309,7 +309,7 @@ static volatile sig_atomic_t g_caught = 0;
 static void gs_guard_sig(int s) { g_caught = s; siglongjmp(g_jmp, 1); }
 
 static CFTypeRef gs_safe_copy(CFStringRef key, const char **how) {
-    struct sigaction sa, o_alrm, o_segv, o_bus, o_trap, o_ill;
+    struct sigaction sa, o_alrm, o_segv, o_bus, o_trap, o_ill, o_abrt, o_fpe;
     memset(&sa, 0, sizeof(sa));
     sa.sa_handler = gs_guard_sig;
     sigemptyset(&sa.sa_mask);
@@ -319,6 +319,8 @@ static CFTypeRef gs_safe_copy(CFStringRef key, const char **how) {
     sigaction(SIGBUS,  &sa, &o_bus);
     sigaction(SIGTRAP, &sa, &o_trap);
     sigaction(SIGILL,  &sa, &o_ill);
+    sigaction(SIGABRT, &sa, &o_abrt);
+    sigaction(SIGFPE,  &sa, &o_fpe);
 
     struct itimerval it; memset(&it, 0, sizeof(it));
     it.it_value.tv_sec = 2;               /* 2 s is plenty for a cached answer */
@@ -341,7 +343,23 @@ static CFTypeRef gs_safe_copy(CFStringRef key, const char **how) {
     sigaction(SIGBUS,  &o_bus, NULL);
     sigaction(SIGTRAP, &o_trap, NULL);
     sigaction(SIGILL,  &o_ill, NULL);
+    sigaction(SIGABRT, &o_abrt, NULL);
+    sigaction(SIGFPE,  &o_fpe, NULL);
     return r;
+}
+
+static int gs_is_deferred_key(const char *k) {
+    /* hardware-identity keys that route to services and are the most likely to
+     * hang/abort in-process; done in a second pass so a fatal fault there cannot
+     * cost us the feature-flag keys gathered in pass 1. */
+    static const char *risky[] = { "UniqueDeviceID", "SerialNumber", "BoardId",
+                                   "ChipId", "PartiallyGeneratedUniqueID",
+                                   "CertificateSecurityMode", "FusingStatus",
+                                   "ActivationState", "InDiagnosticsMode",
+                                   "FactoryBurnIn", "TopModuleCalibrationStatus",
+                                   "HomeButtonType", NULL };
+    for (int i = 0; risky[i]; i++) if (strcmp(k, risky[i]) == 0) return 1;
+    return 0;
 }
 
 void run_gestalt_dump_trigger(void) {
@@ -367,14 +385,18 @@ void run_gestalt_dump_trigger(void) {
     if (!mg_load()) { glog("[V32] libMobileGestalt unavailable"); glog("[V32] MobileGestalt inventory DONE"); return; }
 
     glog("[V32] --- curated answers (baseband skipped, guarded) ---");
-    for (int i = 0; k_curated[i]; i++) {
+    for (int pass = 0; pass < 2; pass++) {
+      glog("[V32] --- pass %d (%s) ---", pass, pass == 0 ? "flags/identity-light" : "hardware-identity");
+      for (int i = 0; k_curated[i]; i++) {
         if (gs_is_baseband_key(k_curated[i])) {
-            glog("   %-34s = <skipped: baseband key>", k_curated[i]);
+            if (pass == 0) glog("   %-34s = <skipped: baseband key>", k_curated[i]);
             continue;
         }
+        if (gs_is_deferred_key(k_curated[i]) != pass) continue;
         CFStringRef key = CFStringCreateWithCString(kCFAllocatorDefault, k_curated[i],
                                                     kCFStringEncodingUTF8);
         if (!key) continue;
+        glog("   >>> TRY %s", k_curated[i]);
         const char *how = "ok";
         CFTypeRef a = gs_safe_copy(key, &how);
         if (a) {
@@ -390,6 +412,7 @@ void run_gestalt_dump_trigger(void) {
             glog("   %-34s = <%s>", k_curated[i], how);
         }
         CFRelease(key);
+      }
     }
 
     glog("[V32] MobileGestalt inventory DONE");

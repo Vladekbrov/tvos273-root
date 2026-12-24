@@ -590,14 +590,14 @@ struct ContentView: View {
         }
         .onAppear {
             tvos_log_set_sink(logSink)
-            tvos_ext_log("V97-MARKER onAppear build=v8.97")
+            tvos_ext_log("V98-MARKER onAppear build=v8.98")
             // Inject the UDP sink into the C module explicitly (its own
             // CFPreferences lookup used the bare bundle id, which misses the
             // "<bundleid>.<TEAMID>" sideload domain and left the sink disabled).
             logSink.withCString { run_gestalt_set_sink($0) }
             if !app.gestaltAutoran {
                 app.gestaltAutoran = true
-                tvos_ext_log("V96-MARKER start (surface first, then dump)")
+                tvos_ext_log("V98-MARKER start (surface then dump)")
                 run_gestalt_surface_trigger()
                 tvos_ext_log("V96-MARKER surface returned")
                 run_gestalt_dump_trigger()
@@ -631,7 +631,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.97 +V79/V80 guarded (timeout+signal fence)" }
+    private var buildMarker: String { "UI v8.98 +V79/V80 guarded+SIGABRT+2pass" }
 
     @ViewBuilder
     private var statusCluster: some View {
