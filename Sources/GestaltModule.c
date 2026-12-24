@@ -29,6 +29,9 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <CoreFoundation/CoreFoundation.h>
+#include <signal.h>
+#include <setjmp.h>
+#include <sys/time.h>
 
 extern void tvos_log_swift(const char *msg);
 
@@ -40,8 +43,7 @@ static struct sockaddr_in g_gs_dst;
 static int               g_gs_sink_tried = 0;
 static FILE             *g_gs_file = NULL;
 
-static void gs_beacon(const char *tag);
-
+static void gs_sink_init(void);
 /* Inject the UDP sink explicitly from Swift (avoids the CFPreferences domain
  * mismatch: an app-signed sideload lives in "<bundleid>.<TEAMID>", not the bare
  * bundle id, so CFPreferencesCopyAppValue() with the hardcoded domain missed it
@@ -93,19 +95,7 @@ static void gs_sink_init(void) {
     g_gs_fd = fd;
 }
 
-/* Debug-only broadcast that does NOT touch CF or the shared log bridge:
- * a bare socket send, hardcoded to the analysis PC. Used to localize a crash
- * inside the C module without depending on any of the code under test. */
-static void gs_beacon(const char *tag) {
-    int fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (fd < 0) return;
-    struct sockaddr_in d; memset(&d, 0, sizeof(d));
-    d.sin_family = AF_INET;
-    d.sin_port = htons(5140);
-    if (inet_pton(AF_INET, "192.168.1.125", &d.sin_addr) == 1)
-        (void)sendto(fd, tag, strlen(tag), 0, (struct sockaddr *)&d, sizeof(d));
-    close(fd);
-}
+/* (debug beacon removed) */
 
 static void gs_file_init(void) {
     if (g_gs_file) return;
@@ -306,6 +296,54 @@ static int gs_is_baseband_key(const char *k) {
     return 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* Guarded MGCopyAnswer: some keys HANG (service round-trip) or CRASH  */
+/* (NULL-deref on a missing subsystem, e.g. BasebandChipset on ATV)    */
+/* in-process. We fence each call with a SIGALRM timeout and recover   */
+/* from fatal signals via siglongjmp so one bad key cannot abort the   */
+/* whole inventory. `*how` reports ok / timeout / signal.              */
+/* ------------------------------------------------------------------ */
+static sigjmp_buf g_jmp;
+static volatile sig_atomic_t g_caught = 0;
+
+static void gs_guard_sig(int s) { g_caught = s; siglongjmp(g_jmp, 1); }
+
+static CFTypeRef gs_safe_copy(CFStringRef key, const char **how) {
+    struct sigaction sa, o_alrm, o_segv, o_bus, o_trap, o_ill;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = gs_guard_sig;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_NODEFER;
+    sigaction(SIGALRM, &sa, &o_alrm);
+    sigaction(SIGSEGV, &sa, &o_segv);
+    sigaction(SIGBUS,  &sa, &o_bus);
+    sigaction(SIGTRAP, &sa, &o_trap);
+    sigaction(SIGILL,  &sa, &o_ill);
+
+    struct itimerval it; memset(&it, 0, sizeof(it));
+    it.it_value.tv_sec = 2;               /* 2 s is plenty for a cached answer */
+    setitimer(ITIMER_REAL, &it, NULL);
+
+    g_caught = 0;
+    CFTypeRef r = NULL;
+    if (sigsetjmp(g_jmp, 1) == 0) {
+        r = p_MGCopyAnswer ? p_MGCopyAnswer(key) : NULL;
+        *how = "ok";
+    } else {
+        *how = (g_caught == SIGALRM) ? "TIMEOUT" : "SIGNAL";
+        r = NULL;
+    }
+
+    struct itimerval dis; memset(&dis, 0, sizeof(dis));
+    setitimer(ITIMER_REAL, &dis, NULL);
+    sigaction(SIGALRM, &o_alrm, NULL);
+    sigaction(SIGSEGV, &o_segv, NULL);
+    sigaction(SIGBUS,  &o_bus, NULL);
+    sigaction(SIGTRAP, &o_trap, NULL);
+    sigaction(SIGILL,  &o_ill, NULL);
+    return r;
+}
+
 void run_gestalt_dump_trigger(void) {
     glog("[V32] MobileGestalt inventory START");
     glog("[V32] uid=%d euid=%d", getuid(), geteuid());
@@ -328,25 +366,29 @@ void run_gestalt_dump_trigger(void) {
      *    kills the process on this SoC -- observed crash at BasebandChipset). */
     if (!mg_load()) { glog("[V32] libMobileGestalt unavailable"); glog("[V32] MobileGestalt inventory DONE"); return; }
 
-    glog("[V32] --- curated answers (baseband keys skipped) ---");
+    glog("[V32] --- curated answers (baseband skipped, guarded) ---");
     for (int i = 0; k_curated[i]; i++) {
         if (gs_is_baseband_key(k_curated[i])) {
             glog("   %-34s = <skipped: baseband key>", k_curated[i]);
             continue;
         }
-        gs_beacon(k_curated[i]);   /* crash-locator: last beacon = culprit key */
         CFStringRef key = CFStringCreateWithCString(kCFAllocatorDefault, k_curated[i],
                                                     kCFStringEncodingUTF8);
         if (!key) continue;
-        CFTypeRef a = p_MGCopyAnswer ? p_MGCopyAnswer(key) : NULL;
-        if (!a && p_MGGetBoolAnswer) {
-            /* bool fallback for pure-boolean keys that copy returns 0 for */
-            glog("   %-34s = bool(%s)", k_curated[i],
-                 p_MGGetBoolAnswer(key) ? "true" : "false");
-        } else {
+        const char *how = "ok";
+        CFTypeRef a = gs_safe_copy(key, &how);
+        if (a) {
             mg_print_answer(k_curated[i], a);
+            CFRelease(a);
+        } else if (strcmp(how, "ok") == 0) {
+            if (p_MGGetBoolAnswer)
+                glog("   %-34s = bool(%s)", k_curated[i],
+                     p_MGGetBoolAnswer(key) ? "true" : "false");
+            else
+                glog("   %-34s = <nil>", k_curated[i]);
+        } else {
+            glog("   %-34s = <%s>", k_curated[i], how);
         }
-        if (a) CFRelease(a);
         CFRelease(key);
     }
 
