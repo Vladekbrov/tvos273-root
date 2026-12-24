@@ -259,6 +259,26 @@ static const char *k_curated[] = {
     "SupportsStandbyMode", "SupportsProMotion", "SupportsHighRefreshRate",
     "SupportsR1", "SupportsLPDDR", "Supports2x", "Supports3x",
     "MGCopyAnswerDidFallback", "MGCopyAnswerFromCache",
+    /* --- tvOS-specific / AV keys discovered in libMobileGestalt (v9.02) --- */
+    "DeviceSupportsUntrustedRemoteSysdiagnose", "AllowOnlyATVCPSDKApps",
+    "AppCapacityTVOS", "DeviceSupportsMultiUser",
+    "DeviceSupportsEnhancedMultitasking", "DeviceSupportsLongFormAudio",
+    "ReceiveARCStreamOverAirPlayCapability", "ResponsiveAirPlayAudioCapability",
+    "RequiresPairedRemote", "SupportsTouchRemote", "DeviceSupportsSiriHub",
+    "DeviceSupportsSiriBargeIn", "DeviceSupportsAlwaysListeningHeySiri",
+    "SiriMode", "OnDeviceSiriCapability", "SiriOfflineCapability",
+    "DeviceSupportsExternalHDR", "DeviceSupportsDisplayPort",
+    "DeviceSupportsUSBTypeCDisplay", "DeviceSupportsHDRDeferredProcessing",
+    "DeviceSupportsHDRPhotoDisplay", "HEVCDecoder8bitSupported",
+    "HEVCDecoder10bitSupported", "HEVCDecoder12bitSupported",
+    "H264EncoderCapability", "HEVCEncodingCapability", "AV1DecodingCapability",
+    "MaxH264PlaybackLevel", "DeviceSupportsSWProRes", "ThreadRadioCapability",
+    "NFCRadio", "DisplayMaxNits", "HasExtendedColorDisplay", "OLEDDisplay",
+    "ArtworkDisplayGamut", "DeviceSupportsVoiceOverCanUseSiriVoice",
+    "AppleTV", "TV1", "TVS", "TVW", "SpatialAudioProfileCapability",
+    "DeviceSupportsSpatialFaceTimeAudioPlayback",
+    "DeviceSupportsStereoAudioRecording",
+    "DeviceSupportsLowPowerSoundClassification",
     NULL
 };
 

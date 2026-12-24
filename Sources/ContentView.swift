@@ -593,7 +593,7 @@ struct ContentView: View {
         }
         .onAppear {
             tvos_log_set_sink(logSink)
-            tvos_ext_log("V901-MARKER onAppear build=v9.01")
+            tvos_ext_log("V902-MARKER onAppear build=v9.02")
             // Inject the UDP sink into the C module explicitly (its own
             // CFPreferences lookup used the bare bundle id, which misses the
             // "<bundleid>.<TEAMID>" sideload domain and left the sink disabled).
@@ -636,7 +636,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v9.01 +V34 MGSetAnswer override" }
+    private var buildMarker: String { "UI v9.02 +tvOS flag probe" }
 
     @ViewBuilder
     private var statusCluster: some View {
