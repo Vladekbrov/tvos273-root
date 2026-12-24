@@ -200,6 +200,9 @@ func run_gestalt_dump_trigger()
 @_silgen_name("run_gestalt_surface_trigger")
 func run_gestalt_surface_trigger()
 
+@_silgen_name("run_gestalt_set_sink")
+func run_gestalt_set_sink(_ spec: UnsafePointer<CChar>)
+
 @_silgen_name("run_cve273_battery_trigger")
 func run_cve273_battery_trigger()
 
@@ -587,19 +590,18 @@ struct ContentView: View {
         }
         .onAppear {
             tvos_log_set_sink(logSink)
-            // Build-provenance beacon (proves which binary is actually running).
-            tvos_ext_log("V93-MARKER onAppear build=v8.93 mainthread")
-            // Auto-run the READ-ONLY MobileGestalt inventory once per launch.
-            // Run SYNCHRONOUSLY on the main thread: the sideloaded app is
-            // backgrounded ~3 s after launch, and we want any crash isolated to
-            // the C trigger itself (not a background-queue interaction).
+            tvos_ext_log("V95-MARKER onAppear build=v8.95")
+            // Inject the UDP sink into the C module explicitly (its own
+            // CFPreferences lookup used the bare bundle id, which misses the
+            // "<bundleid>.<TEAMID>" sideload domain and left the sink disabled).
+            logSink.withCString { run_gestalt_set_sink($0) }
             if !app.gestaltAutoran {
                 app.gestaltAutoran = true
-                tvos_ext_log("V93-MARKER calling run_gestalt_dump_trigger")
+                tvos_ext_log("V95-MARKER calling run_gestalt_dump_trigger")
                 run_gestalt_dump_trigger()
-                tvos_ext_log("V93-MARKER dump returned")
+                tvos_ext_log("V95-MARKER dump returned")
                 run_gestalt_surface_trigger()
-                tvos_ext_log("V93-MARKER surface returned")
+                tvos_ext_log("V95-MARKER surface returned")
             }
         }
         .onChange(of: logSink) { _ in
@@ -629,7 +631,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.94 +V79/V80 with V94 crash beacons" }
+    private var buildMarker: String { "UI v8.95 +V79/V80 explicit sink + per-key beacons" }
 
     @ViewBuilder
     private var statusCluster: some View {

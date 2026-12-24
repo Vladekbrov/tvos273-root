@@ -42,6 +42,30 @@ static FILE             *g_gs_file = NULL;
 
 static void gs_beacon(const char *tag);
 
+/* Inject the UDP sink explicitly from Swift (avoids the CFPreferences domain
+ * mismatch: an app-signed sideload lives in "<bundleid>.<TEAMID>", not the bare
+ * bundle id, so CFPreferencesCopyAppValue() with the hardcoded domain missed it
+ * and left g_gs_fd = -1 -> no glog lines ever reached the wire). */
+void run_gestalt_set_sink(const char *spec) {
+    if (g_gs_fd >= 0) { close(g_gs_fd); g_gs_fd = -1; }
+    g_gs_sink_tried = 1;
+    if (!spec || !*spec) return;
+    char ip[128]; int port = 5140;
+    const char *colon = strrchr(spec, ':');
+    if (colon) { size_t n = (size_t)(colon - spec);
+        if (n >= sizeof(ip)) n = sizeof(ip) - 1;
+        memcpy(ip, spec, n); ip[n] = 0; port = atoi(colon + 1);
+        if (port <= 0 || port > 65535) port = 5140;
+    } else { strncpy(ip, spec, sizeof(ip) - 1); ip[sizeof(ip) - 1] = 0; }
+    int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (fd < 0) return;
+    memset(&g_gs_dst, 0, sizeof(g_gs_dst));
+    g_gs_dst.sin_family = AF_INET;
+    g_gs_dst.sin_port = htons((uint16_t)port);
+    if (inet_pton(AF_INET, ip, &g_gs_dst.sin_addr) != 1) { close(fd); return; }
+    g_gs_fd = fd;
+}
+
 static void gs_sink_init(void) {
     gs_beacon("[V94] sink_init-enter");
     if (g_gs_sink_tried) return;
@@ -293,6 +317,7 @@ void run_gestalt_dump_trigger(void) {
 
     glog("[V32] --- curated answers ---");
     for (int i = 0; k_curated[i]; i++) {
+        gs_beacon(k_curated[i]);
         CFStringRef key = CFStringCreateWithCString(kCFAllocatorDefault, k_curated[i],
                                                     kCFStringEncodingUTF8);
         if (!key) continue;
