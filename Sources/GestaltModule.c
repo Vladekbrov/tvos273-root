@@ -67,14 +67,11 @@ void run_gestalt_set_sink(const char *spec) {
 }
 
 static void gs_sink_init(void) {
-    gs_beacon("[V94] sink_init-enter");
     if (g_gs_sink_tried) return;
     g_gs_sink_tried = 1;
     /* pull the same value the UI writes into AppStorage("logSink") */
     CFStringRef dom = CFSTR("com.vladek.appleTvRoot");
-    gs_beacon("[V94] sink_init-before-cfprefs");
     CFStringRef v = (CFStringRef)CFPreferencesCopyAppValue(CFSTR("logSink"), dom);
-    gs_beacon("[V94] sink_init-after-cfprefs");
     char spec[128] = {0};
     if (v && CFGetTypeID(v) == CFStringGetTypeID())
         CFStringGetCString(v, spec, sizeof(spec), kCFStringEncodingUTF8);
@@ -111,21 +108,17 @@ static void gs_beacon(const char *tag) {
 }
 
 static void gs_file_init(void) {
-    gs_beacon("[V94] file_init-enter");
     if (g_gs_file) return;
     char tmp[512];
-    if (confstr(_CS_DARWIN_USER_TEMP_DIR, tmp, sizeof(tmp)) <= 0 || !tmp[0]) { gs_beacon("[V94] file_init-confstr-fail"); return; }
-    gs_beacon("[V94] file_init-confstr-ok");
+    if (confstr(_CS_DARWIN_USER_TEMP_DIR, tmp, sizeof(tmp)) <= 0 || !tmp[0]) return;
     char dir[600], path[640];
     snprintf(dir, sizeof(dir), "%stv.osroot", tmp);
     mkdir(dir, 0777);
     snprintf(path, sizeof(path), "%sgestalt.log", dir);
     g_gs_file = fopen(path, "w");
-    gs_beacon("[V94] file_init-done");
 }
 
 static void glog(const char *fmt, ...) {
-    gs_beacon("[V94] glog-entry");
     va_list ap; va_start(ap, fmt);
     char buf[1600];
     vsnprintf(buf, sizeof(buf), fmt, ap);
@@ -306,18 +299,42 @@ static void gs_dump_cache_file(const char *path) {
     CFRelease(pl);
 }
 
-void run_gestalt_dump_trigger(void) {
-    gs_beacon("[V94] dump-A enter");
-    glog("[V32] MobileGestalt inventory START");
-    gs_beacon("[V94] dump-B after-glog1");
-    glog("[V32] uid=%d euid=%d", getuid(), geteuid());
-    gs_beacon("[V94] dump-C after-glog2");
-    if (!mg_load()) { glog("[V32] libMobileGestalt unavailable"); gs_beacon("[V94] dump-D mgl-fail"); return; }
-    gs_beacon("[V94] dump-E mgl-ok");
+static int gs_is_baseband_key(const char *k) {
+    static const char *bad[] = { "Baseband", "Cellular", "Hotspot", "Call",
+                                 "SIM", "Modem", "Telephony", "IMEI", NULL };
+    for (int i = 0; bad[i]; i++) if (strstr(k, bad[i])) return 1;
+    return 0;
+}
 
-    glog("[V32] --- curated answers ---");
+void run_gestalt_dump_trigger(void) {
+    glog("[V32] MobileGestalt inventory START");
+    glog("[V32] uid=%d euid=%d", getuid(), geteuid());
+
+    /* 1) Cache plist dump FIRST: it is the ground truth for EVERY key actually
+     *    present, and it needs no per-key MGCopyAnswer (which can crash on
+     *    baseband-only keys on a baseband-less Apple TV). */
+    glog("[V32] --- system gestalt cache (ground truth, all keys) ---");
+    static const char *caches[] = {
+        "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.mobilegestalt.plist",
+        "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.MobileGestalt.plist",
+        "/private/var/mobile/Library/Caches/com.apple.MobileGestalt.plist",
+        "/private/var/mobile/Library/Preferences/com.apple.MobileGestalt.plist",
+        "/private/var/preferences/com.apple.MobileGestalt.plist",
+        NULL
+    };
+    for (int i = 0; caches[i]; i++) gs_dump_cache_file(caches[i]);
+
+    /* 2) Curated answers (baseband/cellular keys skipped: MGCopyAnswer for those
+     *    kills the process on this SoC -- observed crash at BasebandChipset). */
+    if (!mg_load()) { glog("[V32] libMobileGestalt unavailable"); glog("[V32] MobileGestalt inventory DONE"); return; }
+
+    glog("[V32] --- curated answers (baseband keys skipped) ---");
     for (int i = 0; k_curated[i]; i++) {
-        gs_beacon(k_curated[i]);
+        if (gs_is_baseband_key(k_curated[i])) {
+            glog("   %-34s = <skipped: baseband key>", k_curated[i]);
+            continue;
+        }
+        gs_beacon(k_curated[i]);   /* crash-locator: last beacon = culprit key */
         CFStringRef key = CFStringCreateWithCString(kCFAllocatorDefault, k_curated[i],
                                                     kCFStringEncodingUTF8);
         if (!key) continue;
@@ -332,17 +349,6 @@ void run_gestalt_dump_trigger(void) {
         if (a) CFRelease(a);
         CFRelease(key);
     }
-
-    glog("[V32] --- system gestalt cache (ground truth, all keys) ---");
-    static const char *caches[] = {
-        "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.mobilegestalt.plist",
-        "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.MobileGestalt.plist",
-        "/private/var/mobile/Library/Caches/com.apple.MobileGestalt.plist",
-        "/private/var/mobile/Library/Preferences/com.apple.MobileGestalt.plist",
-        "/private/var/preferences/com.apple.MobileGestalt.plist",
-        NULL
-    };
-    for (int i = 0; caches[i]; i++) gs_dump_cache_file(caches[i]);
 
     glog("[V32] MobileGestalt inventory DONE");
 }
