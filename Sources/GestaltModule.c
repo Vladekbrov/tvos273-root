@@ -140,6 +140,13 @@ static mg_string_t        p_MGGetStringAnswer = NULL;
 static mg_sint_t          p_MGGetSInt32Answer = NULL;
 static mg_multi_t         p_MGCopyMultipleAnswers = NULL;
 
+/* Private in-process override APIs (used by MobileGestalt's own tests). If one
+ * is present, it is the canonical way to REPLACE a gestalt value for the
+ * current process -- the exact "gestalt substitution" primitive we want. */
+typedef void (*mg_set_t)(CFStringRef, CFTypeRef);
+static mg_set_t           p_MGSetAnswer = NULL;
+static mg_set_t           p_MGSetAnswerFromCache = NULL;
+
 static int mg_load(void) {
     if (g_mg && p_MGCopyAnswer) return 1;
     const char *paths[] = {
@@ -157,6 +164,8 @@ static int mg_load(void) {
         p_MGGetStringAnswer = (mg_string_t)dlsym(g_mg, "MGGetStringAnswer");
         p_MGGetSInt32Answer = (mg_sint_t)dlsym(g_mg, "MGGetSInt32Answer");
         p_MGCopyMultipleAnswers = (mg_multi_t)dlsym(g_mg, "MGCopyMultipleAnswers");
+        p_MGSetAnswer = (mg_set_t)dlsym(g_mg, "MGSetAnswer");
+        p_MGSetAnswerFromCache = (mg_set_t)dlsym(g_mg, "MGSetAnswerFromCache");
     }
     if (!p_MGCopyAnswer && !p_MGGetBoolAnswer) {
         /* last resort: already in the process via shared cache */
@@ -168,6 +177,8 @@ static int mg_load(void) {
     glog("[V32] MG fns: copy=%p bool=%p str=%p sint=%p multi=%p",
          p_MGCopyAnswer, p_MGGetBoolAnswer, p_MGGetStringAnswer,
          p_MGGetSInt32Answer, p_MGCopyMultipleAnswers);
+    glog("[V34] MG override fns: MGSetAnswer=%p MGSetAnswerFromCache=%p",
+         p_MGSetAnswer, p_MGSetAnswerFromCache);
     return (p_MGCopyAnswer || p_MGGetBoolAnswer) ? 1 : 0;
 }
 
@@ -570,4 +581,70 @@ void run_gestalt_surface_trigger(void) {
     glog("   libnotify %p err=%s", nl, nl ? "-" : dlerror());
 
     glog("[V33] surface probe DONE");
+}
+
+/* ------------------------------------------------------------------ */
+/* V34: in-process MobileGestalt REPLACEMENT via the private          */
+/*      MGSetAnswer() override API. This is the canonical "gestalt    */
+/*      substitution" primitive; it only affects THIS process.        */
+/* ------------------------------------------------------------------ */
+static void gs_print_val(const char *key, CFTypeRef a) {
+    if (!a) { glog("   %-26s = <nil>", key); return; }
+    CFTypeID t = CFGetTypeID(a);
+    if (t == CFBooleanGetTypeID()) {
+        glog("   %-26s = %s", key, CFBooleanGetValue((CFBooleanRef)a) ? "true" : "false");
+    } else if (t == CFStringGetTypeID()) {
+        char s[256] = {0};
+        CFStringGetCString((CFStringRef)a, s, sizeof(s), kCFStringEncodingUTF8);
+        glog("   %-26s = \"%s\"", key, s);
+    } else if (t == CFNumberGetTypeID()) {
+        long long n = 0; CFNumberGetValue((CFNumberRef)a, kCFNumberLongLongType, &n);
+        glog("   %-26s = %lld", key, n);
+    } else {
+        glog("   %-26s = <type %lu>", key, (unsigned long)t);
+    }
+}
+
+void run_gestalt_interpose_trigger(void) {
+    glog("[V34] in-process MobileGestalt REPLACEMENT test START");
+    if (!mg_load()) { glog("[V34] mg_load failed"); return; }
+    if (!p_MGSetAnswer) {
+        glog("[V34] MGSetAnswer ABSENT -> this build exposes no in-process override API");
+        return;
+    }
+
+    static const char *keys[] = {
+        "AppleInternal", "IsInternal", "HasInternalSettings", "InDiagnosticsMode",
+        "DeviceSupportsJailbreak", "IsUWBEnabled", "StoreDemoMode", NULL
+    };
+    int flipped = 0;
+    for (int i = 0; keys[i]; i++) {
+        CFStringRef k = CFStringCreateWithCString(kCFAllocatorDefault, keys[i],
+                                                  kCFStringEncodingUTF8);
+        if (!k) continue;
+        const char *how = "ok";
+        CFTypeRef before = gs_safe_copy(k, &how);
+        glog("[V34] %s BEFORE:", keys[i]);
+        gs_print_val(keys[i], before);
+        if (before) CFRelease(before);
+
+        p_MGSetAnswer(k, kCFBooleanTrue);
+        glog("[V34] %s MGSetAnswer(true) issued", keys[i]);
+
+        how = "ok";
+        CFTypeRef after = gs_safe_copy(k, &how);
+        glog("[V34] %s AFTER :", keys[i]);
+        gs_print_val(keys[i], after);
+        if (after) {
+            if (CFGetTypeID(after) == CFBooleanGetTypeID() &&
+                CFBooleanGetValue((CFBooleanRef)after)) flipped++;
+            CFRelease(after);
+        }
+
+        p_MGSetAnswer(k, NULL);   /* restore */
+        CFRelease(k);
+    }
+    glog("[V34] REPLACEMENT test DONE: %d/%d keys flipped to true in-process",
+         flipped, 7);
+    glog("[V34] NOTE: process-local only; no system-wide effect without an escape");
 }
