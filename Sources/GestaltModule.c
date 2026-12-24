@@ -348,6 +348,51 @@ static CFTypeRef gs_safe_copy(CFStringRef key, const char **how) {
     return r;
 }
 
+/* Same fence around MGGetBoolAnswer. Crash reports (crashpull) proved that on
+ * this build MGGetBoolAnswer() itself raises an uncatchable-by-default
+ * EXC_BREAKPOINT/SIGTRAP inside libMobileGestalt (+412288) for NON-boolean keys
+ * (e.g. SerialNumber): every appleTvRoot crash was exactly this, because the
+ * bool fallback was called WITHOUT this guard. Returns -1 unknown, 0/1 value. */
+static int gs_safe_bool(CFStringRef key, const char **how) {
+    struct sigaction sa, o_alrm, o_segv, o_bus, o_trap, o_ill, o_abrt, o_fpe;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = gs_guard_sig;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_NODEFER;
+    sigaction(SIGALRM, &sa, &o_alrm);
+    sigaction(SIGSEGV, &sa, &o_segv);
+    sigaction(SIGBUS,  &sa, &o_bus);
+    sigaction(SIGTRAP, &sa, &o_trap);
+    sigaction(SIGILL,  &sa, &o_ill);
+    sigaction(SIGABRT, &sa, &o_abrt);
+    sigaction(SIGFPE,  &sa, &o_fpe);
+
+    struct itimerval it; memset(&it, 0, sizeof(it));
+    it.it_value.tv_sec = 2;
+    setitimer(ITIMER_REAL, &it, NULL);
+
+    g_caught = 0;
+    int r = -1;
+    if (sigsetjmp(g_jmp, 1) == 0) {
+        r = p_MGGetBoolAnswer ? (p_MGGetBoolAnswer(key) ? 1 : 0) : -1;
+        *how = "ok";
+    } else {
+        *how = (g_caught == SIGALRM) ? "TIMEOUT" : "SIGNAL";
+        r = -1;
+    }
+
+    struct itimerval dis; memset(&dis, 0, sizeof(dis));
+    setitimer(ITIMER_REAL, &dis, NULL);
+    sigaction(SIGALRM, &o_alrm, NULL);
+    sigaction(SIGSEGV, &o_segv, NULL);
+    sigaction(SIGBUS,  &o_bus, NULL);
+    sigaction(SIGTRAP, &o_trap, NULL);
+    sigaction(SIGILL,  &o_ill, NULL);
+    sigaction(SIGABRT, &o_abrt, NULL);
+    sigaction(SIGFPE,  &o_fpe, NULL);
+    return r;
+}
+
 static int gs_is_abort_key(const char *k) {
     /* Explicitly skipped: MGCopyAnswer("UniqueDeviceID") on this build raises an
      * UNCAUGHT fault (no SIGSEGV/SIGABRT/SIGALRM handler ran) and kills the app.
@@ -414,11 +459,14 @@ void run_gestalt_dump_trigger(void) {
             mg_print_answer(k_curated[i], a);
             CFRelease(a);
         } else if (strcmp(how, "ok") == 0) {
-            if (p_MGGetBoolAnswer)
-                glog("   %-34s = bool(%s)", k_curated[i],
-                     p_MGGetBoolAnswer(key) ? "true" : "false");
-            else
+            const char *bhow = "ok";
+            int b = p_MGGetBoolAnswer ? gs_safe_bool(key, &bhow) : -1;
+            if (strcmp(bhow, "ok") != 0)
+                glog("   %-34s = <bool %s>", k_curated[i], bhow);
+            else if (b < 0)
                 glog("   %-34s = <nil>", k_curated[i]);
+            else
+                glog("   %-34s = bool(%s)", k_curated[i], b ? "true" : "false");
         } else {
             glog("   %-34s = <%s>", k_curated[i], how);
         }
