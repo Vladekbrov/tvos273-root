@@ -31,8 +31,8 @@ targets:
         CFBundleDisplayName: tvOS Root
         CFBundleExecutable: $(EXECUTABLE_NAME)
         CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
-        CFBundleVersion: "898"
-        CFBundleShortVersionString: "1.6"
+        CFBundleVersion: "899"
+        CFBundleShortVersionString: "1.7"
         LSRequiresTvOS: true
         UIRequiredDeviceCapabilities:
           - arm64

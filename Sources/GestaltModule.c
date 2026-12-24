@@ -348,6 +348,13 @@ static CFTypeRef gs_safe_copy(CFStringRef key, const char **how) {
     return r;
 }
 
+static int gs_is_abort_key(const char *k) {
+    /* Explicitly skipped: MGCopyAnswer("UniqueDeviceID") on this build raises an
+     * UNCAUGHT fault (no SIGSEGV/SIGABRT/SIGALRM handler ran) and kills the app.
+     * We already know the device UDID, so skipping it costs us nothing. */
+    return strcmp(k, "UniqueDeviceID") == 0;
+}
+
 static int gs_is_deferred_key(const char *k) {
     /* hardware-identity keys that route to services and are the most likely to
      * hang/abort in-process; done in a second pass so a fatal fault there cannot
@@ -390,6 +397,10 @@ void run_gestalt_dump_trigger(void) {
       for (int i = 0; k_curated[i]; i++) {
         if (gs_is_baseband_key(k_curated[i])) {
             if (pass == 0) glog("   %-34s = <skipped: baseband key>", k_curated[i]);
+            continue;
+        }
+        if (gs_is_abort_key(k_curated[i])) {
+            if (pass == 1) glog("   %-34s = <skipped: in-process abort>", k_curated[i]);
             continue;
         }
         if (gs_is_deferred_key(k_curated[i]) != pass) continue;
