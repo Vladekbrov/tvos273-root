@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 // ============================================================
 // tvOS Root — интерфейс под пульт, канонический tvOS-паттерн:
@@ -220,6 +220,9 @@ func tvos_log_swift(_ message: UnsafePointer<CChar>) {
     let s = String(cString: message)
     AppState.shared.appendLog(s)
 }
+
+@_silgen_name("tvos_ext_log")
+func tvos_ext_log(_ message: UnsafePointer<CChar>)
 
 // MARK: - State
 
@@ -584,17 +587,19 @@ struct ContentView: View {
         }
         .onAppear {
             tvos_log_set_sink(logSink)
+            // Build-provenance beacon (proves which binary is actually running).
+            tvos_ext_log("V93-MARKER onAppear build=v8.93 mainthread")
             // Auto-run the READ-ONLY MobileGestalt inventory once per launch.
-            // Remote-input focus on a sideloaded tvOS app is unreliable, so we
-            // drive V79/V80 automatically; results stream over the UDP sink.
+            // Run SYNCHRONOUSLY on the main thread: the sideloaded app is
+            // backgrounded ~3 s after launch, and we want any crash isolated to
+            // the C trigger itself (not a background-queue interaction).
             if !app.gestaltAutoran {
                 app.gestaltAutoran = true
-                // Run IMMEDIATELY on a background thread: the sideloaded app is
-                // backgrounded ~3 s after launch, so deferred timers never fire.
-                DispatchQueue.global(qos: .userInitiated).async {
-                    run_gestalt_dump_trigger()
-                    run_gestalt_surface_trigger()
-                }
+                tvos_ext_log("V93-MARKER calling run_gestalt_dump_trigger")
+                run_gestalt_dump_trigger()
+                tvos_ext_log("V93-MARKER dump returned")
+                run_gestalt_surface_trigger()
+                tvos_ext_log("V93-MARKER surface returned")
             }
         }
         .onChange(of: logSink) { _ in
@@ -624,7 +629,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
     }
 
-    private var buildMarker: String { "UI v8.92 +V79/V80 autorun-on-appear (no timer)" }
+    private var buildMarker: String { "UI v8.93 +V79/V80 autorun-sync + provenance beacons" }
 
     @ViewBuilder
     private var statusCluster: some View {
